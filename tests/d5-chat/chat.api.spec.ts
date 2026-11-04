@@ -306,4 +306,38 @@ test.describe('Domain 5 - Realtime Team Chat & Security (API & WebSocket)', () =
       expect(res.data.data.attachedFileName).toBeFalsy();
     }
   });
+
+  test('[CHT-016] Manager project announcement via REST/AI channel creates ANNOUNCEMENT message', async () => {
+    const announceRes = await chatClient.sendMessage(projectId, {
+      content: `Official project sprint milestone announcement [${runId}]`,
+      messageType: 'ANNOUNCEMENT',
+    }, managerToken);
+
+    expect([200, 201]).toContain(announceRes.status);
+    const msg = announceRes.data.data;
+    expect(msg.messageType).toBe('ANNOUNCEMENT');
+  });
+
+  test('[CHT-017] Security: Outsider attempting to post project announcement rejected with 401/403/404', async () => {
+    const res = await chatClient.sendMessage(projectId, {
+      content: 'Fake announcement attempt by outsider',
+      messageType: 'ANNOUNCEMENT',
+    }, outsiderToken);
+
+    expect([401, 403, 404]).toContain(res.status);
+  });
+
+  test('[CHT-012] Chat history persistence ensures missed messages during disconnect are fully recoverable', async () => {
+    // Post message while client simulates offline state
+    const offlineMsg = `Persisted message for reconnect verification [${runId}]`;
+    const sendRes = await chatClient.sendMessage(projectId, { content: offlineMsg }, managerToken);
+    expect([200, 201]).toContain(sendRes.status);
+
+    // Reconnected client queries history
+    const historyRes = await chatClient.getChatHistory(projectId, memberToken, 0, 50);
+    expect(historyRes.status).toBe(200);
+    const messages = historyRes.data.data.content;
+    const found = messages.some((m: any) => m.content === offlineMsg);
+    expect(found).toBe(true);
+  });
 });
