@@ -457,4 +457,35 @@ test.describe('Domain 3 - Tasks, Sprints, Comments & Heuristic Matching (API)', 
     const moveSprintRes = await taskClient.updateTaskSprint(createdTaskId, foreignSprintId, managerToken);
     expect([400, 422]).toContain(moveSprintRes.status);
   });
+
+  test('[SPR-007] Moving task from sprint back to backlog (sprintId = null)', async () => {
+    // 1. Create a sprint in PLANNING status
+    const sprintRes = await sprintClient.createSprint(projectId, {
+      name: `Backlog Sprint Test ${runId}`,
+      goal: 'Test moving task out of sprint',
+    }, managerToken);
+    expect(sprintRes.status).toBe(201);
+    const sprintId = sprintRes.data.data.id;
+
+    // 2. Create task and assign to sprint
+    const taskRes = await taskClient.createTask({
+      projectId,
+      title: `Task In Sprint ${runId}`,
+    }, managerToken);
+    expect(taskRes.status).toBe(201);
+    const taskId = taskRes.data.data.id;
+
+    const assignSprintRes = await taskClient.updateTaskSprint(taskId, sprintId, managerToken);
+    expect([200, 204]).toContain(assignSprintRes.status);
+
+    // 3. Move task back to backlog by passing sprintId: null
+    const moveToBacklogRes = await taskClient.updateTaskSprint(taskId, null, managerToken);
+    expect([200, 204]).toContain(moveToBacklogRes.status);
+
+    // 4. Verify task now has sprintId null
+    const getTaskRes = await taskClient.getTask(taskId, managerToken);
+    expect(getTaskRes.status).toBe(200);
+    const taskData = getTaskRes.data.data?.task || getTaskRes.data.data;
+    expect(taskData.sprintId).toBeFalsy();
+  });
 });

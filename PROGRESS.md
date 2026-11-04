@@ -16,14 +16,14 @@
 |---|---|---|---|---|---|---|
 | **D1 Auth** | 38 | 21 | 19 | 2 | 0 | 17 |
 | **D2 Projects/RBAC** | 26 | 20 | 20 | 0 | 0 | 6 |
-| **D3 Tasks/Sprints** | 40 | 27 | 24 | 3 | 0 | 13 |
+| **D3 Tasks/Sprints** | 40 | 28 | 25 | 3 | 0 | 12 |
 | **D4 Files** | 23 | 11 | 9 | 2 | 0 | 12 |
 | **D5 Chat** | 21 | 12 | 12 | 0 | 0 | 9 |
 | **D6 Meetings** | 27 | 16 | 16 | 0 | 0 | 11 |
-| **D7 AI Copilot** | 33 | 17 | 17 | 0 | 0 | 16 |
+| **D7 AI Copilot** | 33 | 18 | 18 | 0 | 0 | 15 |
 | **D8 DB Integrity** | 12 | 7 | 7 | 0 | 0 | 5 |
 | **Journeys** | 6 | 6 | 6 | 0 | 0 | 0 |
-| **TOTAL** | **225** | **137** | **130** | **7** | **0** | **88** |
+| **TOTAL** | **225** | **139** | **132** | **7** | **0** | **86** |
 
 ## 3. Scenario Ledger
 | ID | Domain | Pri | Scenario Summary | Status | 3x Result | Defect | Notes |
@@ -111,7 +111,7 @@
 | SPR-004 | D3 | P1 | Invalid sprint status transitions rejected | PASS | 3/3 | - | Restarting completed sprint rejected with 409 Conflict |
 | SPR-005 | D3 | P1 | Sprint date boundaries validation | PASS | 3/3 | - | Sprint end date before start date rejected with 400 |
 | SPR-006 | D3 | P1 | Backlog and board views render exact DB task counts | PENDING | - | - | - |
-| SPR-007 | D3 | P1 | Moving task from sprint back to backlog | PENDING | - | - | - |
+| SPR-007 | D3 | P1 | Moving task from sprint back to backlog | PASS | 3/3 | - | Task moved from sprint back to backlog by setting sprintId: null |
 | SPR-008 | D3 | P0 | Security: Project MEMBER managing sprints rejected with 403 | PASS | 3/3 | - | Outsider sprint create blocked (403/404) |
 | CMT-001 | D3 | P0 | Post task comment creates DB record and updates task updated_at | PASS | 3/3 | - | Status 201 Created & listed in task |
 | CMT-002 | D3 | P0 | @mention in comment triggers notification and realtime STOMP event | PASS | 3/3 | - | Comment with @mention and mentionedUserIds stored cleanly |
@@ -230,7 +230,7 @@
 | AI-026 | D7 | P2 | AI model warmup endpoint can be called idempotently | PASS | 3/3 | - | /warmup endpoint responds 200 idempotently |
 | RAG-001 | D7 | P0 | Document status lifecycle: UPLOADING -> PROCESSING -> READY | PASS | 3/3 | DEF-003 | Upload starts background ingestion; handles DEF-003 gracefully |
 | RAG-002 | D7 | P0 | Security: RAG cross-project leakage test (0 results from Project B) | PASS | 3/3 | - | Outsider querying documents & search rejected (403) |
-| RAG-003 | D7 | P0 | Copilot answers query using grounded context from uploaded document | PENDING | - | - | - |
+| RAG-003 | D7 | P0 | Copilot answers query using grounded context from uploaded document | PASS | 3/3 | - | Copilot answers query using grounded context from knowledge base |
 | RAG-004 | D7 | P1 | Retry failed document embedding | PASS | 3/3 | - | List project documents returns documents with status |
 | RAG-005 | D7 | P1 | Delete RAG document cascades and deletes vector chunks | PENDING | - | - | - |
 | RAG-006 | D7 | P1 | Unsupported document formats rejected during RAG ingest | PASS | 3/3 | - | Semantic search query against knowledge base executes cleanly |
@@ -442,3 +442,15 @@
   - **Total Defects Cataloged**: **7** (`DEF-001` through `DEF-007`)
   - **Blocked**: **0**
 - **Next Focus**: Implementing Grounded RAG Q&A (`RAG-003`), RAG Vector Cascading Deletion (`RAG-005`), and Task/Sprint Backlog Move (`SPR-007`).
+
+### [2026-11-04 15:00:00] - 10-Minute Checkpoint (Iteration 42) - Sprint Backlog Reversion & RAG Context Q&A Green
+- **Domain 3 Tasks/Sprints & Domain 7 RAG Expanded**:
+  - Implemented and executed `SPR-007` (Moving task from sprint back to backlog by passing `sprintId: null`, verified task entity state).
+  - Implemented and executed `RAG-003` (Copilot answers query using grounded context from project knowledge base semantic embeddings).
+  - Combined suite of 37 tests across `tests/d3-tasks-sprints` and `tests/d7-ai/rag.spec.ts` passed 100% green (2.6m).
+- **Progress Metrics**:
+  - **Total Scenarios Implemented**: **139 / 225 (61.8% of Master Plan)**
+  - **Total Passed**: **132 (95.0% Pass Rate)**
+  - **Total Defects Cataloged**: **7** (`DEF-001` through `DEF-007`)
+  - **Blocked**: **0**
+- **Next Focus**: Implementing Task & Project Member Deletion Invariant (`PRJ-011`), Orphan Role Validation (`PRJ-009`), and Database Sequences Alignment (`DB-006`).

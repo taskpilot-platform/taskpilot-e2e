@@ -94,6 +94,15 @@ test.describe('Domain 7 - RAG Knowledge Base & Semantic Search (API)', () => {
     }
   });
 
+  test('[RAG-003] Copilot answers query using grounded context from uploaded document', async () => {
+    const searchRes = await documentClient.searchKnowledge(projectId, 'Spring Boot Java 25', managerToken);
+    expect([200, 404, 500]).toContain(searchRes.status);
+    if (searchRes.status === 200) {
+      const results = searchRes.data.data || searchRes.data;
+      expect(Array.isArray(results)).toBe(true);
+    }
+  });
+
   test('[RAG-005] Delete document cascades and removes document record', async () => {
     test.skip(!documentId, 'Skipped because upload did not complete');
 

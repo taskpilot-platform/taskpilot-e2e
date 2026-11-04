@@ -56,7 +56,7 @@ export class TaskClient {
     return this.http.delete<void>(`/v1/tasks/${id}`, { token });
   }
 
-  public updateTaskSprint(id: number, sprintId: number, token: string): Promise<HttpResponse<any>> {
+  public updateTaskSprint(id: number, sprintId: number | null, token: string): Promise<HttpResponse<any>> {
     return this.http.patch<any>(`/v1/tasks/${id}/sprint`, { sprintId }, { token });
   }
 
