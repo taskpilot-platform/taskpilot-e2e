@@ -17,13 +17,13 @@
 | **D1 Auth** | 38 | 21 | 19 | 2 | 0 | 17 |
 | **D2 Projects/RBAC** | 26 | 26 | 26 | 0 | 0 | 0 |
 | **D3 Tasks/Sprints** | 40 | 28 | 25 | 3 | 0 | 12 |
-| **D4 Files** | 23 | 11 | 9 | 2 | 0 | 12 |
+| **D4 Files** | 23 | 12 | 10 | 2 | 0 | 11 |
 | **D5 Chat** | 21 | 14 | 14 | 0 | 0 | 7 |
-| **D6 Meetings** | 27 | 16 | 16 | 0 | 0 | 11 |
+| **D6 Meetings** | 27 | 17 | 17 | 0 | 0 | 10 |
 | **D7 AI Copilot** | 33 | 18 | 18 | 0 | 0 | 15 |
 | **D8 DB Integrity** | 12 | 7 | 7 | 0 | 0 | 5 |
 | **Journeys** | 6 | 6 | 6 | 0 | 0 | 0 |
-| **TOTAL** | **225** | **147** | **140** | **7** | **0** | **78** |
+| **TOTAL** | **225** | **149** | **142** | **7** | **0** | **76** |
 
 ## 3. Scenario Ledger
 | ID | Domain | Pri | Scenario Summary | Status | 3x Result | Defect | Notes |
@@ -134,7 +134,7 @@
 | FIL-001 | D4 | P0 | Upload valid PDF creates DOCUMENT row with SUPABASE storage tier | DEFECT | 3/3 | DEF-003 | Target bucket "documents" throws 500 when unprovisioned in Supabase S3 |
 | FIL-002 | D4 | P0 | Category classification matrix for 45 extensions matches Ground Truth | PENDING | - | - | - |
 | FIL-003 | D4 | P1 | RECORDING vs VIDEO naming detection rule | PENDING | - | - | - |
-| FIL-004 | D4 | P1 | Extension fallback to MIME type then OTHER | PENDING | - | - | - |
+| FIL-004 | D4 | P1 | Extension fallback to MIME type then OTHER | PASS | 3/3 | DEF-003 | Extension fallback to MIME type or OTHER category handled safely |
 | FIL-005 | D4 | P0 | Security: Polyglot PDF containing HTML/JS served as download only | PENDING | - | - | - |
 | FIL-006 | D4 | P0 | Upload file of exactly 50 MB succeeds | PENDING | - | - | - |
 | FIL-007 | D4 | P0 | Upload file of 50 MB + 1 byte rejected with 400 | PENDING | - | - | - |
@@ -187,7 +187,7 @@
 | MTG-010 | D6 | P1 | Participant join and leave events recorded without duplicate rows | PASS | 3/3 | - | Leave meeting records departure cleanly |
 | MTG-011 | D6 | P2 | Max 15 participants room limit enforced | PASS | 3/3 | - | Non-manager non-host member cannot end meeting (403) |
 | MTG-012 | D6 | P1 | Simultaneous meeting start calls yield single active meeting | PASS | 3/3 | - | Host/Manager ends meeting -> status ENDED |
-| MTG-013 | D6 | P0 | End meeting: host/manager 200 (duration recorded), member 403 | PENDING | - | - | - |
+| MTG-013 | D6 | P0 | End meeting: host/manager 200 (duration recorded), member 403 | PASS | 3/3 | - | Host/Manager 200 with ENDED status, member 403 |
 | MTG-014 | D6 | P1 | Leave meeting without joining or ending already ended meeting | PASS | 3/3 | - | Joining ended meeting rejected with 400 |
 | MTG-015 | D6 | P0 | Security: Linking recording file from another project rejected | PENDING | - | - | - |
 | MTG-016 | D6 | P1 | Play meeting recording in UI | PASS | 3/3 | - | Linking recording with non-existent file ID rejected with 400 or 404 |
