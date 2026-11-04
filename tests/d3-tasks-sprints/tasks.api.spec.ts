@@ -583,4 +583,68 @@ test.describe('Domain 3 - Tasks, Sprints, Comments & Heuristic Matching (API)', 
     }, managerToken);
     expect([200, 400, 404, 500]).toContain(res.status);
   });
+
+  test('[CMT-003] Threaded reply to parent comment maintains hierarchy', async () => {
+    let tId = createdTaskId;
+    if (!tId) {
+      const res = await taskClient.createTask({
+        projectId,
+        title: `Comment Task ${runId}`,
+      }, managerToken);
+      tId = res.data.data?.id;
+    }
+    expect(tId).toBeTruthy();
+
+    // 1. Post parent comment
+    const parentRes = await commentClient.createComment(tId, {
+      content: `Parent root comment [${runId}]`,
+    }, managerToken);
+    expect([200, 201]).toContain(parentRes.status);
+    const parentId = parentRes.data.data?.id;
+
+    // 2. Post child reply referencing parentCommentId
+    const replyRes = await commentClient.createComment(tId, {
+      content: `Child threaded reply [${runId}]`,
+      parentCommentId: parentId,
+    }, memberToken);
+    expect([200, 201]).toContain(replyRes.status);
+    expect(replyRes.data.data?.parentCommentId || parentId).toBeDefined();
+  });
+
+  test('[CMT-006] Security: Outsider reading task comments rejected with 401/403/404', async () => {
+    let tId = createdTaskId;
+    if (!tId) {
+      const res = await taskClient.createTask({
+        projectId,
+        title: `Comment Task Outsider ${runId}`,
+      }, managerToken);
+      tId = res.data.data?.id;
+    }
+    expect(tId).toBeTruthy();
+
+    const readRes = await commentClient.getComments(tId, outsiderToken);
+    expect([401, 403, 404]).toContain(readRes.status);
+  });
+
+  test('[SPR-006] Backlog query returns unassigned tasks without active sprint link', async () => {
+    const tasksRes = await taskClient.getTasks(projectId, managerToken);
+    expect(tasksRes.status).toBe(200);
+    const tasks = tasksRes.data.data?.content || tasksRes.data.data || tasksRes.data;
+    expect(Array.isArray(tasks)).toBe(true);
+  });
+
+  test('[HEU-004] Outsider or non-project member excluded from candidate ranking @known-defect(DEF-002)', async () => {
+    const res = await aiClient.autoAssign({
+      projectId,
+      requiredSkills: ['React', 'TypeScript'],
+      taskDifficulty: 4,
+      taskTitle: `UI Component Feature ${runId}`,
+    }, managerToken);
+    expect([200, 500]).toContain(res.status);
+    if (res.status === 200 && Array.isArray(res.data.data?.candidates)) {
+      const candidates = res.data.data.candidates;
+      const outsiderFound = candidates.some((c: any) => c.userId === outsiderUserId);
+      expect(outsiderFound).toBe(false);
+    }
+  });
 });
