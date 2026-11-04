@@ -63,4 +63,16 @@ export class MeetingClient {
   public endMeeting(projectId: number, meetingId: number, token: string): Promise<HttpResponse<MeetingResponse>> {
     return this.http.patch<MeetingResponse>(`/v1/projects/${projectId}/meetings/${meetingId}/end`, {}, { token });
   }
+
+  public getMeetingById(projectId: number, meetingId: number, token: string): Promise<HttpResponse<MeetingResponse>> {
+    return this.http.get<MeetingResponse>(`/v1/projects/${projectId}/meetings/${meetingId}`, { token });
+  }
+
+  public getParticipants(projectId: number, meetingId: number, token: string): Promise<HttpResponse<any[]>> {
+    return this.http.get<any[]>(`/v1/projects/${projectId}/meetings/${meetingId}/participants`, { token });
+  }
+
+  public updateRecordingFile(projectId: number, meetingId: number, recordingFileId: number, token: string): Promise<HttpResponse<MeetingResponse>> {
+    return this.http.patch<MeetingResponse>(`/v1/projects/${projectId}/meetings/${meetingId}/recording`, { recordingFileId }, { token });
+  }
 }

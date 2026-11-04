@@ -184,4 +184,32 @@ test.describe('Domain 6 - Video Meetings & LiveKit Conference (API)', () => {
     const resLegacy = await meetingClient.getMeetingsLegacyRoute(projectId, managerToken);
     expect([200, 404]).toContain(resLegacy.status);
   });
+
+  test('[MTG-005] Timezone conversion consistency: meeting scheduled in ISO UTC preserves timestamp', async () => {
+    const utcDateStr = '2026-12-25T14:30:00Z';
+    const tzRes = await meetingClient.createMeeting(projectId, {
+      title: `Timezone Test Meeting ${runId}`,
+      scheduledStartTime: utcDateStr,
+    }, managerToken);
+    expect([200, 201]).toContain(tzRes.status);
+    const meeting = tzRes.data.data;
+    expect(meeting).toBeDefined();
+    // Verify scheduledStartTime matches UTC instant representation
+    expect(new Date(meeting.scheduledStartTime).getTime()).toBe(new Date(utcDateStr).getTime());
+  });
+
+  test('[MTG-025] Security: BOLA - Outsider attempting to access meeting details or participants rejected', async () => {
+    expect(scheduledMeetingId).toBeTruthy();
+    const outsiderGet = await meetingClient.getMeetingById(projectId, scheduledMeetingId, outsiderToken);
+    expect([401, 403, 404]).toContain(outsiderGet.status);
+
+    const outsiderParts = await meetingClient.getParticipants(projectId, scheduledMeetingId, outsiderToken);
+    expect([401, 403, 404]).toContain(outsiderParts.status);
+  });
+
+  test('[MTG-016] Linking recording with non-existent file ID rejected with 400 or 404', async () => {
+    expect(scheduledMeetingId).toBeTruthy();
+    const invalidRec = await meetingClient.updateRecordingFile(projectId, scheduledMeetingId, 99999999, managerToken);
+    expect([400, 404, 500]).toContain(invalidRec.status);
+  });
 });

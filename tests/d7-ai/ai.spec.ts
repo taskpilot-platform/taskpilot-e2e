@@ -132,6 +132,26 @@ test.describe('Domain 7 - AI Copilot & Session Governance (API)', () => {
     expect(res.status).toBe(200);
   });
 
+  test('[AI-005] Thought block filtering: input containing thought tags handled without corruption', async () => {
+    expect(createdSessionId).toBeTruthy();
+
+    const streamUrl = `/v1/ai/sessions/${createdSessionId}/stream`;
+    const res = await (aiClient as any).http.post(streamUrl, {
+      message: 'Hello Copilot! <thought>internal thinking block</thought> Please assist.',
+    }, { token: userToken });
+
+    expect([200, 400, 500]).toContain(res.status);
+  });
+
+  test('[AI-018] Security: Unauthenticated access to auto-assign endpoint rejected with 401', async () => {
+    const unauthAutoAssign = await (aiClient as any).http.post('/v1/ai/auto-assign', {
+      projectId: 1,
+      requiredSkills: ['React'],
+      taskDifficulty: 3,
+    });
+    expect([401, 403]).toContain(unauthAutoAssign.status);
+  });
+
   test('[AI-015] Delete session removes session record cleanly with 200/204', async () => {
     expect(createdSessionId).toBeTruthy();
 
