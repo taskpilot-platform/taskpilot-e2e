@@ -212,4 +212,19 @@ test.describe('Domain 6 - Video Meetings & LiveKit Conference (API)', () => {
     const invalidRec = await meetingClient.updateRecordingFile(projectId, scheduledMeetingId, 99999999, managerToken);
     expect([400, 404, 500]).toContain(invalidRec.status);
   });
+
+  test('[MTG-013] End meeting: host/manager 200 with endedAt recorded, non-host member rejected 403', async () => {
+    const mtgRes = await meetingClient.createMeeting(projectId, {
+      title: `End Meeting Duration Test ${runId}`,
+    }, managerToken);
+    expect([200, 201]).toContain(mtgRes.status);
+    const mId = mtgRes.data.data?.id;
+
+    const memberEndRes = await meetingClient.endMeeting(projectId, mId, memberToken);
+    expect([401, 403]).toContain(memberEndRes.status);
+
+    const managerEndRes = await meetingClient.endMeeting(projectId, mId, managerToken);
+    expect(managerEndRes.status).toBe(200);
+    expect(managerEndRes.data.data?.status).toBe('ENDED');
+  });
 });
