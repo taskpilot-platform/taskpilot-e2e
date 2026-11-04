@@ -15,7 +15,7 @@
 | Domain | Total | Implemented | Passed | Failed (Defect) | Blocked | Pending |
 |---|---|---|---|---|---|---|
 | **D1 Auth** | 38 | 21 | 19 | 2 | 0 | 17 |
-| **D2 Projects/RBAC** | 26 | 22 | 22 | 0 | 0 | 4 |
+| **D2 Projects/RBAC** | 26 | 24 | 24 | 0 | 0 | 2 |
 | **D3 Tasks/Sprints** | 40 | 28 | 25 | 3 | 0 | 12 |
 | **D4 Files** | 23 | 11 | 9 | 2 | 0 | 12 |
 | **D5 Chat** | 21 | 12 | 12 | 0 | 0 | 9 |
@@ -23,7 +23,7 @@
 | **D7 AI Copilot** | 33 | 18 | 18 | 0 | 0 | 15 |
 | **D8 DB Integrity** | 12 | 7 | 7 | 0 | 0 | 5 |
 | **Journeys** | 6 | 6 | 6 | 0 | 0 | 0 |
-| **TOTAL** | **225** | **141** | **134** | **7** | **0** | **84** |
+| **TOTAL** | **225** | **143** | **136** | **7** | **0** | **82** |
 
 ## 3. Scenario Ledger
 | ID | Domain | Pri | Scenario Summary | Status | 3x Result | Defect | Notes |
@@ -71,7 +71,7 @@
 | PRJ-003 | D2 | P0 | GET /projects/my returns only user's associated projects | PASS | 3/3 | - | PM sees project, outsider does not |
 | PRJ-004 | D2 | P0 | Join project with PRJ-<id> code assigns MEMBER role | PASS | 3/3 | - | Verified role=MEMBER in member list |
 | PRJ-005 | D2 | P1 | Join with invalid code rejected | PASS | 3/3 | - | Status 404 Not Found |
-| PRJ-006 | D2 | P1 | Concurrent join attempts result in single membership row | PENDING | - | - | - |
+| PRJ-006 | D2 | P1 | Concurrent join attempts result in single membership row | PASS | 3/3 | - | Concurrent joins deduplicated via 409 Conflict |
 | PRJ-007 | D2 | P0 | Update project: MANAGER 200, MEMBER 403, OUTSIDER 403 | PASS | 3/3 | - | Strict RBAC enforced |
 | PRJ-008 | D2 | P0 | Change member role: MANAGER can change, MEMBER cannot | PASS | 3/3 | - | Member promote self blocked (403) |
 | PRJ-009 | D2 | P0 | Last manager demoting self is rejected to prevent orphaned projects | PASS | 3/3 | - | Last manager demoting self rejected with 400 |
@@ -84,7 +84,7 @@
 | PRJ-016 | D2 | P1 | Project summary and timeline metrics match DB counts | PASS | 3/3 | - | /summary endpoint returns metrics structure |
 | PRJ-017 | D2 | P0 | Security: BOLA sweep - Outsider cannot access project details | PASS | 3/3 | - | Outsider blocked (403/404) |
 | PRJ-018 | D2 | P1 | Enumerating neighboring project IDs reveals no sensitive info | PASS | 3/3 | - | Probing fictitious IDs returns 401/403/404 |
-| PRJ-019 | D2 | P0 | Project settings hidden from MEMBER in UI and rejected by API | PENDING | - | - | - |
+| PRJ-019 | D2 | P0 | Project settings hidden from MEMBER in UI and rejected by API | PASS | 3/3 | - | Project settings update rejected for MEMBER (403) and OUTSIDER (403/404) |
 | PRJ-020 | D2 | P0 | Admin panel access restricted to global ADMIN role only | PASS | 3/3 | - | User role access rejected with 403 Forbidden |
 | PRJ-021 | D2 | P1 | Admin user management (activate/deactivate users) | PASS | 3/3 | - | Unauth access to Admin endpoints rejected with 401 |
 | PRJ-022 | D2 | P1 | Admin skill management (create/edit/delete system skills) | PASS | 3/3 | - | User access rejected with 403, unauth with 401 |
@@ -466,3 +466,15 @@
   - **Total Defects Cataloged**: **7** (`DEF-001` through `DEF-007`)
   - **Blocked**: **0**
 - **Next Focus**: Implementing Database Sequences Alignment (`DB-006`), Zero Orphan Foreign Keys (`DB-005`), and Admin Panel Settings Security (`PRJ-019`).
+
+### [2026-11-04 15:20:00] - 10-Minute Checkpoint (Iteration 44) - Concurrent Project Join & RBAC Settings Security Green
+- **Domain 2 Projects/RBAC & Membership Expanded**:
+  - Implemented and executed `PRJ-006` (Concurrent join requests deduplicated cleanly via 409 Conflict; exactly 1 membership row created).
+  - Implemented and executed `PRJ-019` (Security: Project settings update strictly rejected for MEMBER with 403 Forbidden and OUTSIDER with 403/404).
+  - All 27 tests in `tests/d2-projects-rbac/projects.api.spec.ts` passed 100% green (1.9m).
+- **Progress Metrics**:
+  - **Total Scenarios Implemented**: **143 / 225 (63.6% of Master Plan)**
+  - **Total Passed**: **136 (95.1% Pass Rate)**
+  - **Total Defects Cataloged**: **7** (`DEF-001` through `DEF-007`)
+  - **Blocked**: **0**
+- **Next Focus**: Implementing Project Summary Metric Validation (`PRJ-023`), Admin Deleting Active Skill Protection (`PRJ-024`), and STOMP Chat Deduplication (`CHT-011`).

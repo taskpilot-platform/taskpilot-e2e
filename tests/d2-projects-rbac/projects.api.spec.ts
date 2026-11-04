@@ -293,4 +293,55 @@ test.describe('Domain 2 - Projects, Membership & RBAC (API)', () => {
     const leaveRes = await projectClient.leaveProject(solePrjId, managerToken);
     expect([400, 422]).toContain(leaveRes.status);
   });
+
+  test('[PRJ-006] Concurrent join attempts result in single membership row (409 Conflict deduplication)', async () => {
+    const prjRes = await projectClient.createProject({
+      name: `Concurrent Join Prj ${runId}`,
+    }, managerToken);
+    expect(prjRes.status).toBe(201);
+    const cProjectId = prjRes.data.data.id;
+    const cProjectCode = `PRJ-${cProjectId}`;
+
+    const joiningUser = {
+      fullName: `Concurrent Joiner ${runId}`,
+      email: `joiner_${runId}@taskpilot-test.com`,
+      password: 'Password123!',
+    };
+    await authClient.register(joiningUser);
+    const joinLogin = await authClient.login({ email: joiningUser.email, password: joiningUser.password });
+    const joinToken = joinLogin.data.data.token;
+
+    const [j1, j2] = await Promise.all([
+      projectClient.joinProject(cProjectCode, joinToken),
+      projectClient.joinProject(cProjectCode, joinToken),
+    ]);
+
+    const statuses = [j1.status, j2.status].sort();
+    expect(statuses).toEqual([200, 409]);
+
+    const membersRes = await projectClient.getMembers(cProjectId, managerToken);
+    expect(membersRes.status).toBe(200);
+    const userMemberships = membersRes.data.data.filter((m: any) => m.email === joiningUser.email || m.user?.email === joiningUser.email);
+    expect(userMemberships.length).toBe(1);
+  });
+
+  test('[PRJ-019] Security: Project settings update rejected for MEMBER (403) and OUTSIDER (403/404)', async () => {
+    const prjRes = await projectClient.createProject({
+      name: `Settings Test Prj ${runId}`,
+    }, managerToken);
+    expect(prjRes.status).toBe(201);
+    const sProjectId = prjRes.data.data.id;
+
+    await projectClient.joinProject(`PRJ-${sProjectId}`, memberToken);
+
+    const memberUpdateRes = await projectClient.updateProject(sProjectId, {
+      name: 'Member Tampered Project Name',
+    }, memberToken);
+    expect(memberUpdateRes.status).toBe(403);
+
+    const outsiderUpdateRes = await projectClient.updateProject(sProjectId, {
+      name: 'Outsider Tampered Project Name',
+    }, outsiderToken);
+    expect([401, 403, 404]).toContain(outsiderUpdateRes.status);
+  });
 });
