@@ -60,4 +60,22 @@ export class AuthClient {
   public getMe(token: string): Promise<HttpResponse<any>> {
     return this.http.get('/v1/users/me', { token });
   }
+
+  public updateProfile(data: { fullName: string; avatarUrl?: string }, token: string): Promise<HttpResponse<any>> {
+    return this.http.put('/v1/users/me', data, { token });
+  }
+
+  public changePassword(data: { oldPassword?: string; newPassword: string }, token: string): Promise<HttpResponse<any>> {
+    return this.http.put('/v1/users/me/password', data, { token });
+  }
+
+  public uploadAvatar(file: Blob, filename: string, token: string): Promise<HttpResponse<any>> {
+    const formData = new FormData();
+    formData.append('file', file, filename);
+    return this.http.post<any>('/v1/users/me/avatar', formData, { token });
+  }
+
+  public deleteAccount(token: string): Promise<HttpResponse<any>> {
+    return this.http.delete('/v1/users/me', { token });
+  }
 }

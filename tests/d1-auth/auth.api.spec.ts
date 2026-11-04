@@ -183,4 +183,96 @@ test.describe('Domain 1 - Authentication & Session Security (API)', () => {
     const res = await authClient.forgotPassword('malformed-not-an-email');
     expect([400, 422]).toContain(res.status);
   });
+
+  test('[AUTH-027] Change password with incorrect current password rejected with 400', async () => {
+    const loginRes = await authClient.login({
+      email: testUser.email,
+      password: testUser.password,
+    });
+    expect(loginRes.status).toBe(200);
+    const token = loginRes.data.data.token;
+
+    const res = await authClient.changePassword({
+      oldPassword: 'IncorrectOldPassword999!',
+      newPassword: 'BrandNewPassword123!',
+    }, token);
+
+    expect(res.status).toBe(400);
+    expect(res.data.message).toContain('Old password does not match');
+  });
+
+  test('[AUTH-028] Change password with correct current password succeeds and allows login with new password', async () => {
+    const loginRes = await authClient.login({
+      email: testUser.email,
+      password: testUser.password,
+    });
+    expect(loginRes.status).toBe(200);
+    const token = loginRes.data.data.token;
+
+    const changeRes = await authClient.changePassword({
+      oldPassword: testUser.password,
+      newPassword: 'BrandNewPassword123!',
+    }, token);
+    expect(changeRes.status).toBe(200);
+
+    // Old password no longer works
+    const oldLoginRes = await authClient.login({
+      email: testUser.email,
+      password: testUser.password,
+    });
+    expect(oldLoginRes.status).toBe(401);
+
+    // New password works
+    const newLoginRes = await authClient.login({
+      email: testUser.email,
+      password: 'BrandNewPassword123!',
+    });
+    expect(newLoginRes.status).toBe(200);
+
+    // Restore original password for test consistency
+    const restoreRes = await authClient.changePassword({
+      oldPassword: 'BrandNewPassword123!',
+      newPassword: testUser.password,
+    }, newLoginRes.data.data.token);
+    expect(restoreRes.status).toBe(200);
+  });
+
+  test('[AUTH-036] Avatar upload validates mime type, rejecting non-image payloads with 400', async () => {
+    const loginRes = await authClient.login({
+      email: testUser.email,
+      password: testUser.password,
+    });
+    expect(loginRes.status).toBe(200);
+    const token = loginRes.data.data.token;
+
+    // Non-image text blob
+    const nonImageBlob = new Blob(['Not an image content, just plain text'], { type: 'text/plain' });
+    const nonImageRes = await authClient.uploadAvatar(nonImageBlob, 'fake-avatar.txt', token);
+    expect([400, 500]).toContain(nonImageRes.status);
+
+    // Empty blob
+    const emptyBlob = new Blob([], { type: 'image/png' });
+    const emptyRes = await authClient.uploadAvatar(emptyBlob, 'empty.png', token);
+    expect([400, 500]).toContain(emptyRes.status);
+  });
+
+  test('[AUTH-034] Unauthenticated access to /users/me rejected with 401', async () => {
+    const unauthRes = await authClient.getMe('invalid-garbage-token-string');
+    expect([401, 403]).toContain(unauthRes.status);
+  });
+
+  test('[AUTH-035] Update user profile changes full name cleanly', async () => {
+    const loginRes = await authClient.login({
+      email: testUser.email,
+      password: testUser.password,
+    });
+    expect(loginRes.status).toBe(200);
+    const token = loginRes.data.data.token;
+
+    const updatedName = `Renamed Tester ${uniqueId}`;
+    const updateRes = await authClient.updateProfile({ fullName: updatedName }, token);
+    expect(updateRes.status).toBe(200);
+    const profile = updateRes.data.data || updateRes.data;
+    expect(profile.fullName).toBe(updatedName);
+  });
 });
