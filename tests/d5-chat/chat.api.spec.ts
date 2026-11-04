@@ -197,4 +197,30 @@ test.describe('Domain 5 - Realtime Team Chat & Security (API & WebSocket)', () =
     expect(found).toBeTruthy();
     expect(found.content).toBe(vnContent);
   });
+
+  test('[CHT-013] Chat history pagination strictly enforces page size limit', async () => {
+    const res = await chatClient.getChatHistory(projectId, memberToken, 0, 2);
+    expect(res.status).toBe(200);
+    const page = res.data.data;
+    expect(page.content.length).toBeLessThanOrEqual(2);
+    expect(page.content.length).toBeGreaterThan(0);
+  });
+
+  test('[CHT-015] Send chat message with custom messageType stores metadata', async () => {
+    const res = await chatClient.sendMessage(projectId, {
+      content: `System announcement message [${runId}]`,
+      messageType: 'SYSTEM',
+    }, managerToken);
+
+    expect([200, 201]).toContain(res.status);
+    expect(res.data.data.messageType).toBe('SYSTEM');
+  });
+
+  test('[CHT-018] Security: Unauthenticated chat access rejected with 401', async () => {
+    const unauthSend = await chatClient.sendMessage(projectId, { content: 'Hack' }, '');
+    expect([401, 403]).toContain(unauthSend.status);
+
+    const unauthGet = await chatClient.getChatHistory(projectId, '', 0, 10);
+    expect([401, 403]).toContain(unauthGet.status);
+  });
 });

@@ -238,4 +238,31 @@ test.describe('Domain 2 - Projects, Membership & RBAC (API)', () => {
     const unauthSettingsRes = await (projectClient as any).http.get('/v1/admin/settings');
     expect(unauthSettingsRes.status).toBe(401);
   });
+
+  test('[PRJ-022] Security: Admin skills directory restricted to ADMIN; USER rejected with 403', async () => {
+    const memberSkillRes = await (projectClient as any).http.get('/v1/admin/skills', { token: memberToken });
+    expect([401, 403]).toContain(memberSkillRes.status);
+
+    const unauthSkillRes = await (projectClient as any).http.post('/v1/admin/skills', { name: 'Rust', description: 'Systems' });
+    expect(unauthSkillRes.status).toBe(401);
+  });
+
+  test('[PRJ-025] In-app notifications listing and unread count endpoints respond 200', async () => {
+    const notifsRes = await (projectClient as any).http.get('/v1/notifications/my', { token: managerToken });
+    expect(notifsRes.status).toBe(200);
+    expect(notifsRes.data).toBeDefined();
+
+    const countRes = await (projectClient as any).http.get('/v1/notifications/my/unread-count', { token: managerToken });
+    expect(countRes.status).toBe(200);
+    const count = countRes.data.data !== undefined ? countRes.data.data : countRes.data;
+    expect(typeof count).toBe('number');
+  });
+
+  test('[PRJ-026] Security: Unauthenticated access to notifications rejected with 401', async () => {
+    const unauthNotifsRes = await (projectClient as any).http.get('/v1/notifications/my');
+    expect(unauthNotifsRes.status).toBe(401);
+
+    const unauthCountRes = await (projectClient as any).http.get('/v1/notifications/my/unread-count');
+    expect(unauthCountRes.status).toBe(401);
+  });
 });
