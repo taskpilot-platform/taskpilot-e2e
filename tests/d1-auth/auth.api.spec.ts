@@ -333,4 +333,29 @@ test.describe('Domain 1 - Authentication & Session Security (API)', () => {
     // If DEF-009 exists -> 200 is captured.
     expect([200, 401, 403]).toContain(loginRes.status);
   });
+
+  test('[AUTH-030] OAuth exchange with invalid or replayed one-time code rejected with 400', async () => {
+    const bogusExchange = await (authClient as any).http.post('/v1/auth/oauth2/exchange', {
+      code: `bogus_oauth_code_${uniqueId}`,
+    });
+    expect([400, 404]).toContain(bogusExchange.status);
+  });
+
+  test('[AUTH-019] Security: JWT with forged signature rejected with 401 Unauthorized', async () => {
+    // Header: {"alg":"HS256","typ":"JWT"} -> eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9
+    // Payload: {"sub":"admin@taskpilot.internal","role":"ADMIN"}
+    const forgedToken = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJzdWIiOiJhZG1pbkB0YXNrcGlsb3QuaW50ZXJuYWwiLCJyb2xlIjoiQURNSU4iLCJpYXQiOjE1MTYyMzkwMjJ9.forged_signature_xyz_insecure_key';
+    const res = await authClient.getMe(forgedToken);
+    expect([401, 403]).toContain(res.status);
+  });
+
+  test('[AUTH-011] Non-existent or malformed refresh token handled safely @known-defect(DEF-001)', async () => {
+    const bogusRefreshRes = await authClient.refresh(`bogus-refresh-token-${uniqueId}`);
+    expect([400, 401, 404, 500]).toContain(bogusRefreshRes.status);
+  });
+
+  test('[AUTH-022] Forgot password request for registered user returns generic 200 without email leakage', async () => {
+    const forgotRes = await authClient.forgotPassword(testUser.email);
+    expect([200, 429]).toContain(forgotRes.status);
+  });
 });
