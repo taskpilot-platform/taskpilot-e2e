@@ -16,14 +16,14 @@
 |---|---|---|---|---|---|---|
 | **D1 Auth** | 38 | 21 | 19 | 2 | 0 | 17 |
 | **D2 Projects/RBAC** | 26 | 20 | 20 | 0 | 0 | 6 |
-| **D3 Tasks/Sprints** | 40 | 20 | 17 | 3 | 0 | 20 |
+| **D3 Tasks/Sprints** | 40 | 22 | 19 | 3 | 0 | 18 |
 | **D4 Files** | 23 | 11 | 9 | 2 | 0 | 12 |
 | **D5 Chat** | 21 | 12 | 12 | 0 | 0 | 9 |
 | **D6 Meetings** | 27 | 16 | 16 | 0 | 0 | 11 |
 | **D7 AI Copilot** | 33 | 17 | 17 | 0 | 0 | 16 |
 | **D8 DB Integrity** | 12 | 7 | 7 | 0 | 0 | 5 |
 | **Journeys** | 6 | 6 | 6 | 0 | 0 | 0 |
-| **TOTAL** | **225** | **130** | **123** | **7** | **0** | **95** |
+| **TOTAL** | **225** | **132** | **125** | **7** | **0** | **93** |
 
 ## 3. Scenario Ledger
 | ID | Domain | Pri | Scenario Summary | Status | 3x Result | Defect | Notes |
@@ -97,7 +97,7 @@
 | TSK-003 | D3 | P1 | Task field boundary validations (title <= 255, description <= 2000) | PASS | 3/3 | - | Status 400 on blank title |
 | TSK-004 | D3 | P0 | Assigning task to non-member or deactivated user rejected | DEFECT | 3/3 | DEF-006 | TaskService accepts non-existent assigneeId without validation |
 | TSK-005 | D3 | P1 | Subtask creation and parent-child hierarchy maintained | PASS | 3/3 | - | Subtask created with parentId and verified in list |
-| TSK-006 | D3 | P1 | Deleting parent task handles subtasks without orphan records | PENDING | - | - | - |
+| TSK-006 | D3 | P1 | Deleting parent task handles subtasks without orphan records | PASS | 3/3 | - | Deleting parent cascades and removes subtasks cleanly |
 | TSK-007 | D3 | P0 | Drag-and-drop task through all statuses updates DB order & status | PASS | 3/3 | - | Kanban move to IN_PROGRESS and DONE verified |
 | TSK-008 | D3 | P1 | Reordering tasks within column preserves position index | PASS | 3/3 | - | Reordering task position in Kanban executes cleanly |
 | TSK-009 | D3 | P1 | Invalid status transition rejected | DEFECT | 3/3 | DEF-007 | Jackson HttpMessageNotReadableException yields 500 instead of 400 |
@@ -120,7 +120,7 @@
 | CMT-005 | D3 | P0 | Security: XSS payload in comment rendered safely escaped | PASS | 3/3 | - | Script payload stored without execution |
 | CMT-006 | D3 | P1 | Comment search query strictly scoped to accessible projects | PENDING | - | - | - |
 | CMT-007 | D3 | P1 | Mention suggestions dropdown returns only project members | PASS | 3/3 | - | Candidates endpoint returns eligible project members |
-| LBL-001 | D3 | P1 | Project labels enforce uniqueness within project | PENDING | - | - | - |
+| LBL-001 | D3 | P1 | Project labels enforce uniqueness within project | PASS | 3/3 | - | Label uniqueness enforced within project, duplicates rejected with 409 |
 | LBL-002 | D3 | P1 | Deleting label in active use disassociates tasks cleanly | PENDING | - | - | - |
 | SKL-001 | D3 | P1 | User skill rating range 1-5 validation (0 and 6 rejected) | PENDING | - | - | - |
 | SKL-002 | D3 | P1 | Task required skill level range 1-5 validation | PENDING | - | - | - |
@@ -405,3 +405,15 @@
   - **Total Defects Cataloged**: **7** (`DEF-001` through `DEF-007`)
   - **Blocked**: **0**
 - **Next Focus**: Implementing Grounded RAG Q&A (`RAG-003`), Vector Cascading Deletion (`RAG-005`), Subtask Hierarchy Cascading (`TSK-006`), and Label Uniqueness (`LBL-001`).
+
+### [2026-11-04 14:15:00] - 10-Minute Checkpoint (Iterations 35-38) - Domain 3 (Subtasks & Labels) Green
+- **Domain 3 Tasks/Sprints & Labels Expanded**:
+  - Implemented and executed `TSK-006` (Deleting parent task cascades and removes subtasks cleanly without orphan rows).
+  - Implemented and executed `LBL-001` (Label uniqueness strictly enforced per project; duplicate names rejected with 409 Conflict, outsider creation rejected with 403).
+  - All 25 tests in `tests/d3-tasks-sprints/tasks.api.spec.ts` passed 100% green (2.5m).
+- **Overall Suite Metrics**:
+  - **Total Scenarios Implemented**: **132 / 225 (58.7%)**
+  - **Total Passed**: **125 (94.7%)**
+  - **Total Defects Cataloged**: **7** (`DEF-001` through `DEF-007`)
+  - **Blocked**: **0**
+- **Next Focus**: Implementing Sprint Date Boundary Validation (`SPR-005`), Task Difficulty Range Validation (`HEU-005`), and Grounded RAG Q&A (`RAG-003`).

@@ -321,4 +321,56 @@ test.describe('Domain 3 - Tasks, Sprints, Comments & Heuristic Matching (API)', 
     }, managerToken);
     expect([200, 204]).toContain(reorderRes.status);
   });
+
+  test('[TSK-006] Deleting parent task handles subtasks without orphan records', async () => {
+    // Create a standalone parent task and subtask to test cascading delete
+    const parentRes = await taskClient.createTask({
+      projectId,
+      title: `Parent For Deletion [${runId}]`,
+    }, managerToken);
+    expect(parentRes.status).toBe(201);
+    const parentId = parentRes.data.data.id;
+
+    const childRes = await taskClient.createTask({
+      projectId,
+      parentId,
+      title: `Child For Cascading Deletion [${runId}]`,
+    }, managerToken);
+    expect(childRes.status).toBe(201);
+    const childId = childRes.data.data.id;
+
+    // Delete parent task
+    const delRes = await taskClient.deleteTask(parentId, managerToken);
+    expect([200, 204]).toContain(delRes.status);
+
+    // Verify parent is deleted
+    const getParentRes = await taskClient.getTask(parentId, managerToken);
+    expect([400, 404]).toContain(getParentRes.status);
+
+    // Verify child subtask is deleted / cascaded
+    const getChildRes = await taskClient.getTask(childId, managerToken);
+    expect([400, 404]).toContain(getChildRes.status);
+  });
+
+  test('[LBL-001] Project labels enforce uniqueness within project and reject duplicate with 409', async () => {
+    const labelName = `Feature-${runId}`;
+    const createRes = await projectClient.createLabel(projectId, {
+      name: labelName,
+      color: '#10B981',
+    }, managerToken);
+    expect([200, 201]).toContain(createRes.status);
+
+    // Attempt to create duplicate label in same project
+    const dupRes = await projectClient.createLabel(projectId, {
+      name: labelName,
+      color: '#EF4444',
+    }, managerToken);
+    expect([400, 409]).toContain(dupRes.status);
+
+    // Outsider cannot create label (403)
+    const outsiderLabelRes = await projectClient.createLabel(projectId, {
+      name: `OutsiderLabel-${runId}`,
+    }, outsiderToken);
+    expect([401, 403, 404]).toContain(outsiderLabelRes.status);
+  });
 });

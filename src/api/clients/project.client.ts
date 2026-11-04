@@ -72,4 +72,16 @@ export class ProjectClient {
   public getProjectSummary(id: number, token: string): Promise<HttpResponse<any>> {
     return this.http.get<any>(`/v1/projects/${id}/summary`, { token });
   }
+
+  public getLabels(projectId: number, token: string): Promise<HttpResponse<any[]>> {
+    return this.http.get<any[]>(`/v1/projects/${projectId}/labels`, { token });
+  }
+
+  public createLabel(projectId: number, req: { name: string; color?: string }, token: string): Promise<HttpResponse<any>> {
+    return this.http.post<any>(`/v1/projects/${projectId}/labels`, req, { token });
+  }
+
+  public deleteLabel(projectId: number, labelId: number, token: string): Promise<HttpResponse<void>> {
+    return this.http.delete<void>(`/v1/projects/${projectId}/labels/${labelId}`, { token });
+  }
 }

@@ -10,6 +10,7 @@ export interface CreateTaskRequest {
   assignedToId?: number;
   labelIds?: number[];
   requiredSkillIds?: number[];
+  parentId?: number;
 }
 
 export interface TaskResponse {
