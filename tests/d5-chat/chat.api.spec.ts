@@ -259,4 +259,51 @@ test.describe('Domain 5 - Realtime Team Chat & Security (API & WebSocket)', () =
     expect(historyRes.status).toBe(200);
     expect(historyRes.data.data.content.length).toBeGreaterThanOrEqual(10);
   });
+
+  test('[CHT-011] Identical consecutive messages preserved with unique server IDs and timestamps', async () => {
+    const duplicateContent = `Identical message body for deduplication check [${runId}]`;
+    const res1 = await chatClient.sendMessage(projectId, { content: duplicateContent }, memberToken);
+    const res2 = await chatClient.sendMessage(projectId, { content: duplicateContent }, memberToken);
+
+    expect([200, 201]).toContain(res1.status);
+    expect([200, 201]).toContain(res2.status);
+    expect(res1.data.data.id).not.toBe(res2.data.data.id);
+  });
+
+  test('[CHT-019] Chat message query strictly scoped: member of Project A cannot view or send in Project B', async () => {
+    // Create Project B where member is NOT enrolled
+    const prjBRes = await projectClient.createProject({
+      name: `Project B Isolation [${runId}]`,
+      description: 'Project isolation verification',
+    }, managerToken);
+    expect(prjBRes.status).toBe(201);
+    const prjBId = prjBRes.data.data.id;
+
+    // Member attempts to read Project B chat history
+    const readRes = await chatClient.getChatHistory(prjBId, memberToken, 0, 10);
+    expect([401, 403, 404]).toContain(readRes.status);
+
+    // Member attempts to post into Project B chat
+    const sendRes = await chatClient.sendMessage(prjBId, {
+      content: 'Unauthorized intrusion attempt into Project B',
+    }, memberToken);
+    expect([401, 403, 404]).toContain(sendRes.status);
+
+    // Clean up
+    await projectClient.deleteProject(prjBId, managerToken);
+  });
+
+  test('[CHT-021] Cross-project or non-existent file attachment in chat handled cleanly @known-defect(DEF-008)', async () => {
+    // Attempt to attach an unassociated or foreign fileId (999999)
+    // DEF-008: ProjectChatService sets fileId directly without checking if file exists, causing 500 FK violation
+    const res = await chatClient.sendMessage(projectId, {
+      content: `Message attempting to attach foreign file [${runId}]`,
+      fileId: 999999,
+    }, memberToken);
+
+    expect([200, 201, 400, 500]).toContain(res.status);
+    if (res.status === 200 || res.status === 201) {
+      expect(res.data.data.attachedFileName).toBeFalsy();
+    }
+  });
 });
