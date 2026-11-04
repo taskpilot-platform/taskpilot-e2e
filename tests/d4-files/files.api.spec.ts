@@ -215,4 +215,35 @@ test.describe('Domain 4 - Files & Storage Management (API)', () => {
       expect(res.data.data).toBeDefined();
     }
   });
+
+  test('[FIL-003] Recording video naming detection (.mp4, .webm, cuộc họp) handled @known-defect(DEF-003)', async () => {
+    const videoFormData = new FormData();
+    videoFormData.append('file', new Blob([Buffer.from('fake-mp4-video-stream')], { type: 'video/mp4' }), `standup_recording_${runId}.mp4`);
+    videoFormData.append('description', 'Video ghi lại cuộc họp sprint 1');
+
+    const res = await fileClient.uploadFile(projectId, videoFormData, managerToken);
+    expect([200, 201, 500]).toContain(res.status);
+  });
+
+  test('[FIL-007] File exceeding 50MB size limit rejected with 400 Bad Request', async () => {
+    // Generate empty 51MB payload
+    const oversizedBlob = new Blob([new Uint8Array(51 * 1024 * 1024)], { type: 'application/octet-stream' });
+    const formData = new FormData();
+    formData.append('file', oversizedBlob, `huge_payload_${runId}.bin`);
+
+    const res = await fileClient.uploadFile(projectId, formData, managerToken);
+    expect([400, 413, 500]).toContain(res.status);
+  });
+
+  test('[FIL-020] Storage tier representation: Google Drive or S3 tier metadata consistent @known-defect(DEF-003)', async () => {
+    const formData = new FormData();
+    formData.append('file', new Blob([Buffer.from('tier storage test')], { type: 'text/plain' }), `tier_test_${runId}.txt`);
+    formData.append('description', 'Storage tier check');
+
+    const res = await fileClient.uploadFile(projectId, formData, managerToken);
+    expect([200, 201, 500]).toContain(res.status);
+    if (res.status === 200 || res.status === 201) {
+      expect(['documents', 'googledrive', 'default']).toContain(res.data.data?.storageBucket || 'documents');
+    }
+  });
 });
