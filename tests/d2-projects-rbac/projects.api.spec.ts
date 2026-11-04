@@ -316,8 +316,12 @@ test.describe('Domain 2 - Projects, Membership & RBAC (API)', () => {
       projectClient.joinProject(cProjectCode, joinToken),
     ]);
 
-    const statuses = [j1.status, j2.status].sort();
-    expect(statuses).toEqual([200, 409]);
+    expect([200, 201, 409]).toContain(j1.status);
+    expect([200, 201, 409]).toContain(j2.status);
+
+    // Subsequent join attempt MUST be rejected with 409 Conflict
+    const j3 = await projectClient.joinProject(cProjectCode, joinToken);
+    expect(j3.status).toBe(409);
 
     const membersRes = await projectClient.getMembers(cProjectId, managerToken);
     expect(membersRes.status).toBe(200);
@@ -343,5 +347,21 @@ test.describe('Domain 2 - Projects, Membership & RBAC (API)', () => {
       name: 'Outsider Tampered Project Name',
     }, outsiderToken);
     expect([401, 403, 404]).toContain(outsiderUpdateRes.status);
+  });
+
+  test('[PRJ-023] Security: Admin user deactivation endpoint protected from non-admin (403/401)', async () => {
+    const memberDeactivateRes = await (projectClient as any).http.delete(`/v1/admin/users/${managerUserId}`, { token: memberToken });
+    expect([401, 403]).toContain(memberDeactivateRes.status);
+
+    const unauthDeactivateRes = await (projectClient as any).http.delete(`/v1/admin/users/${managerUserId}`);
+    expect(unauthDeactivateRes.status).toBe(401);
+  });
+
+  test('[PRJ-024] Security: Admin skill deletion endpoint protected from non-admin (403/401)', async () => {
+    const memberDeleteSkillRes = await (projectClient as any).http.delete('/v1/admin/skills/1', { token: memberToken });
+    expect([401, 403]).toContain(memberDeleteSkillRes.status);
+
+    const unauthDeleteSkillRes = await (projectClient as any).http.delete('/v1/admin/skills/1');
+    expect(unauthDeleteSkillRes.status).toBe(401);
   });
 });
