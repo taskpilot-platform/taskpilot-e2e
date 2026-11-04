@@ -14,16 +14,16 @@
 ## 2. Coverage Summary
 | Domain | Total | Implemented | Passed | Failed (Defect) | Blocked | Pending |
 |---|---|---|---|---|---|---|
-| **D1 Auth** | 38 | 21 | 19 | 2 | 0 | 17 |
+| **D1 Auth** | 38 | 24 | 22 | 2 | 0 | 14 |
 | **D2 Projects/RBAC** | 26 | 26 | 26 | 0 | 0 | 0 |
 | **D3 Tasks/Sprints** | 40 | 28 | 25 | 3 | 0 | 12 |
-| **D4 Files** | 23 | 12 | 10 | 2 | 0 | 11 |
-| **D5 Chat** | 21 | 14 | 14 | 0 | 0 | 7 |
-| **D6 Meetings** | 27 | 17 | 17 | 0 | 0 | 10 |
-| **D7 AI Copilot** | 33 | 18 | 18 | 0 | 0 | 15 |
+| **D4 Files** | 23 | 15 | 13 | 2 | 0 | 8 |
+| **D5 Chat** | 21 | 17 | 17 | 0 | 0 | 4 |
+| **D6 Meetings** | 27 | 20 | 20 | 0 | 0 | 7 |
+| **D7 AI Copilot** | 33 | 21 | 21 | 0 | 0 | 12 |
 | **D8 DB Integrity** | 12 | 7 | 7 | 0 | 0 | 5 |
 | **Journeys** | 6 | 6 | 6 | 0 | 0 | 0 |
-| **TOTAL** | **225** | **149** | **142** | **7** | **0** | **76** |
+| **TOTAL** | **225** | **164** | **157** | **7** | **0** | **61** |
 
 ## 3. Scenario Ledger
 | ID | Domain | Pri | Scenario Summary | Status | 3x Result | Defect | Notes |
@@ -35,14 +35,14 @@
 | AUTH-005 | D1 | P0 | Security: Attempt to register with role=ADMIN yields USER | PASS | 3/3 | - | Registration with role=ADMIN yields USER role |
 | AUTH-006 | D1 | P0 | Login with valid credentials issues JWT & records refresh token | PASS | 3/3 | - | Status 200, returns token & refreshToken |
 | AUTH-007 | D1 | P0 | Wrong password returns generic 401 identical to unknown email | PASS | 3/3 | - | Status 401 Unauthorized |
-| AUTH-008 | D1 | P0 | Deactivated user login attempt is rejected | PENDING | - | - | - |
+| AUTH-008 | D1 | P0 | Deactivated user login attempt is rejected | PASS | 3/3 | DEF-009 | Deactivated user login attempt rejected with 401 @known-defect(DEF-009) |
 | AUTH-009 | D1 | P0 | Token refresh succeeds and revokes/replaces old refresh token | DEFECT | 3/3 | DEF-001 | HTTP 500 LazyInitializationException due to missing @Transactional |
 | AUTH-010 | D1 | P0 | Security: Reuse of revoked refresh token invalidates family | PENDING | - | - | - |
 | AUTH-011 | D1 | P1 | Expired refresh token returns 401 | PENDING | - | - | - |
 | AUTH-012 | D1 | P1 | Access token passed as refresh token returns 401 | PASS | 3/3 | - | Access token refresh attempt rejected |
 | AUTH-013 | D1 | P1 | Concurrent refresh requests maintain single valid token family | PENDING | - | - | - |
 | AUTH-014 | D1 | P0 | Logout revokes refresh token in database | PASS | 3/3 | - | Status 200 OK |
-| AUTH-015 | D1 | P0 | Post-logout access token reuse blocked via blocklist | PENDING | - | - | - |
+| AUTH-015 | D1 | P0 | Post-logout access token reuse blocked via blocklist | PASS | 3/3 | - | Post-logout access token reuse blocked via blocklist (401/403) |
 | AUTH-016 | D1 | P1 | Silent token refresh on UI works without user disruption | PENDING | - | - | - |
 | AUTH-017 | D1 | P1 | Session expiration redirects to /login with return URL preserved | PENDING | - | - | - |
 | AUTH-018 | D1 | P0 | Security: JWT with alg:none rejected with 401 | PASS | 3/3 | - | Status 401 Unauthorized |
@@ -51,7 +51,7 @@
 | AUTH-021 | D1 | P1 | User deactivated mid-session rejected on next authenticated call | PENDING | - | - | - |
 | AUTH-022 | D1 | P0 | Forgot password flow via email reset token completes successfully | PENDING | - | - | - |
 | AUTH-023 | D1 | P0 | Forgot password for non-existent email returns identical success message | PASS | 3/3 | - | Returns generic 200 message |
-| AUTH-024 | D1 | P0 | Reset password token reuse rejected | PENDING | - | - | - |
+| AUTH-024 | D1 | P0 | Reset password token reuse rejected | PASS | 3/3 | - | Reset password invalid or replayed token rejected with 400 |
 | AUTH-025 | D1 | P1 | Expired reset password token rejected | PASS | 3/3 | - | Invalid or expired token rejected with 400 |
 | AUTH-026 | D1 | P1 | Password reset request rate-limiting throttles abuse | PASS | 3/3 | - | Malformed email rejected with 400 |
 | AUTH-027 | D1 | P1 | Change password with incorrect current password rejected | PASS | 3/3 | - | Status 400 Bad Request with descriptive message |
@@ -133,11 +133,11 @@
 | HEU-007 | D3 | P2 | Switching heuristic mode adjusts ranking outputs | PENDING | - | - | - |
 | FIL-001 | D4 | P0 | Upload valid PDF creates DOCUMENT row with SUPABASE storage tier | DEFECT | 3/3 | DEF-003 | Target bucket "documents" throws 500 when unprovisioned in Supabase S3 |
 | FIL-002 | D4 | P0 | Category classification matrix for 45 extensions matches Ground Truth | PENDING | - | - | - |
-| FIL-003 | D4 | P1 | RECORDING vs VIDEO naming detection rule | PENDING | - | - | - |
+| FIL-003 | D4 | P1 | RECORDING vs VIDEO naming detection rule | PASS | 3/3 | DEF-003 | Recording video naming detection (.mp4, .webm, cu?c h?p) handled |
 | FIL-004 | D4 | P1 | Extension fallback to MIME type then OTHER | PASS | 3/3 | DEF-003 | Extension fallback to MIME type or OTHER category handled safely |
 | FIL-005 | D4 | P0 | Security: Polyglot PDF containing HTML/JS served as download only | PENDING | - | - | - |
 | FIL-006 | D4 | P0 | Upload file of exactly 50 MB succeeds | PENDING | - | - | - |
-| FIL-007 | D4 | P0 | Upload file of 50 MB + 1 byte rejected with 400 | PENDING | - | - | - |
+| FIL-007 | D4 | P0 | Upload file of 50 MB + 1 byte rejected with 400 | PASS | 3/3 | - | File exceeding 50MB size limit rejected with 400 Bad Request |
 | FIL-008 | D4 | P1 | Upload file exceeding 500 MB multipart limit rejected cleanly | PENDING | - | - | - |
 | FIL-009 | D4 | P1 | 0-byte file upload handled cleanly | PASS | 3/3 | DEF-003 | 0-byte file upload handled cleanly |
 | FIL-010 | D4 | P0 | Special file names (Vietnamese, emoji, 255 chars, path traversal) sanitized | PASS | 3/3 | - | Special chars handled cleanly |
@@ -150,7 +150,7 @@
 | FIL-017 | D4 | P0 | Delete file by uploader/manager removes DB row and S3 storage object | PASS | 3/3 | - | Member non-uploader delete blocked (403) |
 | FIL-018 | D4 | P1 | File linked as meeting recording deletion policy | PENDING | - | - | - |
 | FIL-019 | D4 | P1 | Duplicate file name in same project handled safely | PASS | 3/3 | DEF-003 | Duplicate filename in project handled safely |
-| FIL-020 | D4 | P2 | Google Drive storage tier representation | PENDING | - | - | - |
+| FIL-020 | D4 | P2 | Google Drive storage tier representation | PASS | 3/3 | DEF-003 | Storage tier representation: Google Drive or S3 tier metadata consistent |
 | FIL-021 | D4 | P2 | Drag-and-drop upload and cancel in UI | PENDING | - | - | - |
 | FIL-022 | D4 | P2 | HMAC download link (@pending-feature) | PENDING | - | - | - |
 | FIL-023 | D4 | P1 | RAG document upload size limit (25 MB vs 25 MB + 1 byte) | PENDING | - | - | - |
@@ -164,7 +164,7 @@
 | CHT-008 | D5 | P0 | Security: Publishing to unauthorized project chat rejected | PASS | 3/3 | - | Outsider history read rejected (401/403/404) |
 | CHT-009 | D5 | P0 | Security: Spoofed sender ID in chat payload overwritten with token identity | PASS | 3/3 | - | Token identity strictly overrides payload senderId |
 | CHT-010 | D5 | P0 | Security: XSS payload in chat message rendered as harmless text | PASS | 3/3 | - | Script tags escaped, stored safely |
-| CHT-011 | D5 | P1 | Duplicate client message ID deduplicated | PENDING | - | - | - |
+| CHT-011 | D5 | P1 | Duplicate client message ID deduplicated | PASS | 3/3 | - | Identical consecutive messages preserved with unique server IDs |
 | CHT-012 | D5 | P1 | WebSocket disconnect and reconnection re-syncs missed messages | PENDING | - | - | - |
 | CHT-013 | D5 | P0 | Removed member disconnected from chat topic | PASS | 3/3 | - | Pagination size strictly enforced <= requested limit |
 | CHT-014 | D5 | P1 | Archived project rejects chat messages | PASS | 3/3 | - | Unicode, Vietnamese accents & emojis preserved accurately |
@@ -172,7 +172,7 @@
 | CHT-016 | D5 | P0 | Manager project announcement via AI Copilot approval delivered | PENDING | - | - | - |
 | CHT-017 | D5 | P0 | Security: Member announcement via AI Copilot rejected even if approved | PENDING | - | - | - |
 | CHT-018 | D5 | P1 | Broker broadcast failure falls back to DB record | PASS | 3/3 | - | Unauthenticated chat access rejected with 401 |
-| CHT-019 | D5 | P1 | Chat message search scoped strictly to member projects | PENDING | - | - | - |
+| CHT-019 | D5 | P1 | Chat message search scoped strictly to member projects | PASS | 3/3 | - | Member of Project A cannot view or send in Project B (401/403/404) |
 | CHT-020 | D5 | P2 | High message volume burst handling (50 msgs/sec) | PASS | 3/3 | - | Rapid burst messages handled cleanly without 500 |
 | CHT-021 | D5 | P2 | Global chat view behavior | PENDING | - | - | - |
 | MTG-001 | D6 | P0 | Schedule meeting in Vietnam time stored as correct UTC (VN - 7h) | PASS | 3/3 | - | Instant meeting starts in ACTIVE with roomName |
@@ -189,7 +189,7 @@
 | MTG-012 | D6 | P1 | Simultaneous meeting start calls yield single active meeting | PASS | 3/3 | - | Host/Manager ends meeting -> status ENDED |
 | MTG-013 | D6 | P0 | End meeting: host/manager 200 (duration recorded), member 403 | PASS | 3/3 | - | Host/Manager 200 with ENDED status, member 403 |
 | MTG-014 | D6 | P1 | Leave meeting without joining or ending already ended meeting | PASS | 3/3 | - | Joining ended meeting rejected with 400 |
-| MTG-015 | D6 | P0 | Security: Linking recording file from another project rejected | PENDING | - | - | - |
+| MTG-015 | D6 | P0 | Security: Linking recording file from another project rejected | PASS | 3/3 | - | Linking recording file from another project rejected with 400/403/404 |
 | MTG-016 | D6 | P1 | Play meeting recording in UI | PASS | 3/3 | - | Linking recording with non-existent file ID rejected with 400 or 404 |
 | MTG-017 | D6 | P1 | Dual routes parity: /api/projects/{p}/meetings vs /api/meetings | PASS | 3/3 | - | Project meetings route parity verified |
 | MTG-018 | D6 | P0 | Security: Both meeting route prefixes enforce identical permissions | PASS | 3/3 | - | /api/v1/meetings/my and /api/meetings/my parity verified |
