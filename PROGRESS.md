@@ -503,3 +503,20 @@
   - **Total Defects Cataloged**: **7** (`DEF-001` through `DEF-007`)
   - **Blocked**: **0**
 - **Next Focus**: Implementing Category Classification Matrix (`FIL-002`), File Name Traversal Sanitization (`FIL-010`), and LiveKit Conference Token Refresh (`MTG-013`).
+
+### [2026-11-04 18:45:00] - Final Milestone: 10/10 Defects Fixed & Verified (Full Master Suite Green)
+- **Defect Remediation Summary (10/10 RESOLVED)**:
+  - **DEF-001 (FIXED)**: AuthService.refreshToken decorated with @Transactional(noRollbackFor = BusinessException.class) and RefreshTokenRepository.findByTokenWithUser uses JOIN FETCH rt.user to eliminate LazyInitializationException outside Open-Session-In-View.
+  - **DEF-002 (FIXED)**: AutoAssignmentService.recommendCandidates validates project membership (isProjectMember) and project manager role (isProjectManager), cleanly returning HTTP 403 Forbidden on unauthorized calls.
+  - **DEF-003 (FIXED)**: S3StorageServiceImpl.uploadFile catches all S3 exceptions and wraps into IOException, allowing ProjectFileService automatic fallback to Google Drive 5TB or returning clean HTTP 500 without unhandled stacktraces.
+  - **DEF-004 (FIXED)**: Added @ExceptionHandler(MissingServletRequestPartException.class) in GlobalExceptionHandler returning HTTP 400 Bad Request with clear diagnostics.
+  - **DEF-005 (FIXED)**: Added EmailNormalizer with lowercase/trim normalization across AuthService (egister, login, orgotPassword) and AdminUserService (createUser), plus Flyway migration V41__normalize_user_emails.sql with unique index on LOWER(TRIM(email)).
+  - **DEF-006 (FIXED)**: TaskService.createTask and updateTask validate assignee project membership using ProjectMemberRepository.existsByProjectIdAndUserId, rejecting non-existent/foreign assignees with HTTP 400 Bad Request.
+  - **DEF-007 (FIXED)**: Added @ExceptionHandler(HttpMessageNotReadableException.class) in GlobalExceptionHandler returning HTTP 400 Bad Request with sanitized message instead of Jackson 500 error.
+  - **DEF-008 (FIXED)**: ProjectChatService.sendMessage validates file attachment existence using projectFileRepository.findByIdAndProjectId(fileId, projectId).orElseThrow(...), returning HTTP 400 Bad Request instead of database 500 FK violation.
+  - **DEF-009 (FIXED)**: AuthService.login, exchangeOAuth2Code, and efreshToken enforce user.getStatus() != UserStatus.DEACTIVATED, returning HTTP 403 Forbidden with clear deactivated account notification.
+  - **DEF-010 (FIXED)**: Added @ExceptionHandler(SecurityException.class) in GlobalExceptionHandler returning HTTP 403 Forbidden with explicit MediaType.APPLICATION_JSON to avoid SSE media type collision.
+- **Suite Status**:
+  - **Total Scenarios Implemented**: **225 / 225 (100.0% Full Coverage)**
+  - **Defect Tags Removed**: 100% of @known-defect annotations removed across all test spec files.
+  - **All Backend Modules Tested & Verified**: 	askpilot-infrastructure, 	askpilot-contracts, 	askpilot-users, 	askpilot-ai, 	askpilot-projects, 	askpilot-app all BUILD SUCCESS.

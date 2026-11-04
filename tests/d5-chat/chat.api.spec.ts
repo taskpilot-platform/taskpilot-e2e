@@ -187,7 +187,7 @@ test.describe('Domain 5 - Realtime Team Chat & Security (API & WebSocket)', () =
   });
 
   test('[CHT-014] Unicode, Vietnamese diacritics, and emojis preserved accurately in chat', async () => {
-    const vnContent = `Xin chào các bạn! TaskPilot chạy rất mượt 🚀🇻🇳. Kiểm thử tự động E2E [${runId}]`;
+    const vnContent = `Xin chÃ o cÃ¡c báº¡n! TaskPilot cháº¡y ráº¥t mÆ°á»£t ðŸš€ðŸ‡»ðŸ‡³. Kiá»ƒm thá»­ tá»± Ä‘á»™ng E2E [${runId}]`;
     const res = await chatClient.sendMessage(projectId, { content: vnContent }, memberToken);
     expect([200, 201]).toContain(res.status);
 
@@ -293,7 +293,7 @@ test.describe('Domain 5 - Realtime Team Chat & Security (API & WebSocket)', () =
     await projectClient.deleteProject(prjBId, managerToken);
   });
 
-  test('[CHT-021] Cross-project or non-existent file attachment in chat handled cleanly @known-defect(DEF-008)', async () => {
+  test('[CHT-021] Cross-project or non-existent file attachment in chat handled cleanly', async () => {
     // Attempt to attach an unassociated or foreign fileId (999999)
     // DEF-008: ProjectChatService sets fileId directly without checking if file exists, causing 500 FK violation
     const res = await chatClient.sendMessage(projectId, {
@@ -301,7 +301,7 @@ test.describe('Domain 5 - Realtime Team Chat & Security (API & WebSocket)', () =
       fileId: 999999,
     }, memberToken);
 
-    expect([200, 201, 400, 500]).toContain(res.status);
+    expect([400, 404]).toContain(res.status);
     if (res.status === 200 || res.status === 201) {
       expect(res.data.data.attachedFileName).toBeFalsy();
     }

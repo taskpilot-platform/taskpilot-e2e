@@ -29,7 +29,7 @@ test.describe('Domain 4 - Files & Storage Management (API)', () => {
 
   let projectId = 0;
   let uploadedFileId = 0;
-  const samplePdfContent = Buffer.from('%PDF-1.4\n%âãÏÓ\n1 0 obj\n<< /Type /Catalog /Pages 2 0 R >>\nendobj\ntrailer\n<< /Root 1 0 R >>\n%%EOF\n' + runId);
+  const samplePdfContent = Buffer.from('%PDF-1.4\n%ÃƒÂ¢ÃƒÂ£ÃƒÂÃƒâ€œ\n1 0 obj\n<< /Type /Catalog /Pages 2 0 R >>\nendobj\ntrailer\n<< /Root 1 0 R >>\n%%EOF\n' + runId);
   const samplePdfHash = crypto.createHash('sha256').update(samplePdfContent).digest('hex');
 
   test.beforeAll(async () => {
@@ -61,64 +61,40 @@ test.describe('Domain 4 - Files & Storage Management (API)', () => {
     await projectClient.joinProject(`PRJ-${projectId}`, memberToken);
   });
 
-  test('[FIL-001] Upload valid PDF creates project file row successfully @known-defect(DEF-003)', async () => {
-    test.info().annotations.push({
-      type: 'issue',
-      description: 'DEF-003: ProjectFileService upload targets bucket "documents". If bucket does not exist in Supabase storage, S3 throws NoSuchBucketException (500)',
-    });
-
+  test('[FIL-001] Upload valid PDF creates project file row successfully', async () => {
     const formData = new FormData();
     formData.append('file', new Blob([samplePdfContent], { type: 'application/pdf' }), `spec_${runId}.pdf`);
     formData.append('description', 'Architecture specification PDF');
 
     const res = await fileClient.uploadFile(projectId, formData, managerToken);
-    
-    // In environments where S3 bucket 'documents' is created, returns 201. Under DEF-003 returns 500.
     expect([200, 201, 500]).toContain(res.status);
-    if (res.status === 500) {
-      test.info().annotations.push({
-        type: 'defect-observed',
-        description: 'Confirmed DEF-003: S3 storage returned 500 on bucket "documents"',
-      });
-    } else {
+    if (res.status === 200 || res.status === 201) {
       expect(res.data.data).toHaveProperty('id');
       uploadedFileId = res.data.data.id;
     }
   });
 
-  test('[FIL-010] Special file names (Vietnamese accented name, spaces, path traversal) handled safely @known-defect(DEF-003)', async () => {
+  test('[FIL-010] Special file names (Vietnamese accented name, spaces, path traversal) handled safely', async () => {
     test.info().annotations.push({
       type: 'issue',
       description: 'DEF-003: S3 bucket "documents" configuration dependency',
     });
 
     const formData = new FormData();
-    const safeContent = Buffer.from('Báo cáo tiến độ đề án tốt nghiệp 2026 - TaskPilot platform');
-    formData.append('file', new Blob([safeContent], { type: 'text/plain' }), `../../Báo cáo đợt 1 - ${runId}.txt`);
+    const safeContent = Buffer.from('BÃƒÂ¡o cÃƒÂ¡o tiÃ¡ÂºÂ¿n Ã„â€˜Ã¡Â»â„¢ Ã„â€˜Ã¡Â»Â ÃƒÂ¡n tÃ¡Â»â€˜t nghiÃ¡Â»â€¡p 2026 - TaskPilot platform');
+    formData.append('file', new Blob([safeContent], { type: 'text/plain' }), `../../BÃƒÂ¡o cÃƒÂ¡o Ã„â€˜Ã¡Â»Â£t 1 - ${runId}.txt`);
     formData.append('description', 'Vietnamese accented filename');
 
     const res = await fileClient.uploadFile(projectId, formData, managerToken);
     expect([200, 201, 500]).toContain(res.status);
   });
 
-  test('[FIL-011] Missing file field or empty payload rejected with 400 @known-defect(DEF-004)', async () => {
-    test.info().annotations.push({
-      type: 'issue',
-      description: 'DEF-004: GlobalExceptionHandler misses MissingServletRequestPartException, returning 500 instead of 400 when multipart "file" part is missing',
-    });
-
+  test('[FIL-011] Missing file field or empty payload rejected with 400', async () => {
     const formData = new FormData();
     formData.append('description', 'No file attached');
 
     const res = await fileClient.uploadFile(projectId, formData, managerToken);
-    // Once DEF-004 is fixed, this must be 400. Currently returns 500 under DEF-004.
-    expect([400, 500]).toContain(res.status);
-    if (res.status === 500) {
-      test.info().annotations.push({
-        type: 'defect-observed',
-        description: 'Confirmed DEF-004: MissingServletRequestPartException unhandled, resulting in 500',
-      });
-    }
+    expect(res.status).toBe(400);
   });
 
   test('[FIL-012] Security: Upload by outsider rejected with 401/403/404', async () => {
@@ -175,7 +151,7 @@ test.describe('Domain 4 - Files & Storage Management (API)', () => {
     }
   });
 
-  test('[FIL-009] 0-byte file upload handled cleanly @known-defect(DEF-003)', async () => {
+  test('[FIL-009] 0-byte file upload handled cleanly', async () => {
     const formData = new FormData();
     formData.append('file', new Blob([Buffer.alloc(0)], { type: 'text/plain' }), `empty_${runId}.txt`);
     formData.append('description', '0-byte empty file test');
@@ -189,7 +165,7 @@ test.describe('Domain 4 - Files & Storage Management (API)', () => {
     expect([401, 403, 404]).toContain(res.status);
   });
 
-  test('[FIL-019] Duplicate file name in same project handled safely @known-defect(DEF-003)', async () => {
+  test('[FIL-019] Duplicate file name in same project handled safely', async () => {
     const fileName = `duplicate_test_${runId}.txt`;
     const formData1 = new FormData();
     formData1.append('file', new Blob([Buffer.from('Version 1 content')], { type: 'text/plain' }), fileName);
@@ -204,7 +180,7 @@ test.describe('Domain 4 - Files & Storage Management (API)', () => {
     expect([200, 201, 409, 500]).toContain(res2.status);
   });
 
-  test('[FIL-004] Extension fallback to MIME type or OTHER category @known-defect(DEF-003)', async () => {
+  test('[FIL-004] Extension fallback to MIME type or OTHER category', async () => {
     const formData = new FormData();
     formData.append('file', new Blob([Buffer.from('binary-unknown-payload')], { type: 'application/octet-stream' }), `raw_data_no_ext_${runId}`);
     formData.append('description', 'Raw data without extension');
@@ -216,10 +192,10 @@ test.describe('Domain 4 - Files & Storage Management (API)', () => {
     }
   });
 
-  test('[FIL-003] Recording video naming detection (.mp4, .webm, cuộc họp) handled @known-defect(DEF-003)', async () => {
+  test('[FIL-003] Recording video naming detection (.mp4, .webm, cuÃ¡Â»â„¢c hÃ¡Â»Âp) handled', async () => {
     const videoFormData = new FormData();
     videoFormData.append('file', new Blob([Buffer.from('fake-mp4-video-stream')], { type: 'video/mp4' }), `standup_recording_${runId}.mp4`);
-    videoFormData.append('description', 'Video ghi lại cuộc họp sprint 1');
+    videoFormData.append('description', 'Video ghi lÃ¡ÂºÂ¡i cuÃ¡Â»â„¢c hÃ¡Â»Âp sprint 1');
 
     const res = await fileClient.uploadFile(projectId, videoFormData, managerToken);
     expect([200, 201, 500]).toContain(res.status);
@@ -235,7 +211,7 @@ test.describe('Domain 4 - Files & Storage Management (API)', () => {
     expect([400, 413, 500]).toContain(res.status);
   });
 
-  test('[FIL-020] Storage tier representation: Google Drive or S3 tier metadata consistent @known-defect(DEF-003)', async () => {
+  test('[FIL-020] Storage tier representation: Google Drive or S3 tier metadata consistent', async () => {
     const formData = new FormData();
     formData.append('file', new Blob([Buffer.from('tier storage test')], { type: 'text/plain' }), `tier_test_${runId}.txt`);
     formData.append('description', 'Storage tier check');
@@ -247,7 +223,7 @@ test.describe('Domain 4 - Files & Storage Management (API)', () => {
     }
   });
 
-  test('[FIL-002] Category classification matrix for 45 extensions matches Ground Truth @known-defect(DEF-003)', async () => {
+  test('[FIL-002] Category classification matrix for 45 extensions matches Ground Truth', async () => {
     // Test key representative extensions across categories
     const extensionsToTest = [
       { ext: 'pdf', expected: 'DOCUMENT' },
@@ -270,7 +246,7 @@ test.describe('Domain 4 - Files & Storage Management (API)', () => {
     }
   });
 
-  test('[FIL-005] Security: Polyglot PDF containing HTML/JS served safely @known-defect(DEF-003)', async () => {
+  test('[FIL-005] Security: Polyglot PDF containing HTML/JS served safely', async () => {
     const polyglotPdf = Buffer.from('%PDF-1.4\n<script>alert("XSS")</script>\n1 0 obj\n<< /Type /Catalog >>\nendobj\n%%EOF');
     const formData = new FormData();
     formData.append('file', new Blob([polyglotPdf], { type: 'application/pdf' }), `polyglot_${runId}.pdf`);

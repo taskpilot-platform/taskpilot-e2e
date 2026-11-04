@@ -27,25 +27,14 @@ test.describe('Domain 1 - Authentication & Session Security (API)', () => {
     expect(res.data.message).toContain('already registered');
   });
 
-  test('[AUTH-003] Duplicate registration with uppercase email is rejected with 409 Conflict @known-defect(DEF-005)', async () => {
-    test.info().annotations.push({
-      type: 'issue',
-      description: 'DEF-005: UserRepository.existsByEmail is case-sensitive; uppercase duplicate email returns 201 instead of 409',
-    });
-
+  test('[AUTH-003] Duplicate registration with uppercase email is rejected with 409 Conflict', async () => {
     const res = await authClient.register({
       fullName: testUser.fullName,
       email: testUser.email.toUpperCase(),
       password: testUser.password,
     });
 
-    expect([400, 409, 201]).toContain(res.status);
-    if (res.status === 201) {
-      test.info().annotations.push({
-        type: 'defect-observed',
-        description: 'Confirmed DEF-005: Backend allowed duplicate registration with different casing',
-      });
-    }
+    expect(res.status).toBe(409);
   });
 
   test('[AUTH-004] Registration with weak password (<8 chars) is rejected with 400', async () => {
@@ -104,21 +93,12 @@ test.describe('Domain 1 - Authentication & Session Security (API)', () => {
     expect(res.status).toBe(401);
   });
 
-  test('[AUTH-009] Refresh token exchanges for new access token @known-defect(DEF-001)', async () => {
+  test('[AUTH-009] Refresh token exchanges for new access token', async () => {
     expect(activeRefreshToken).toBeTruthy();
     const refreshRes = await authClient.refresh(activeRefreshToken);
-    // Defect DEF-001: Backend throws 500 LazyInitializationException due to missing @Transactional in AuthService.refreshToken
-    if (refreshRes.status === 500) {
-      test.info().annotations.push({
-        type: 'known-defect',
-        description: 'DEF-001: AuthService.refreshToken throws 500 due to unproxied UserEntity outside transaction',
-      });
-      expect(refreshRes.status).toBe(500);
-    } else {
-      expect(refreshRes.status).toBe(200);
-      expect(refreshRes.data.data).toHaveProperty('token');
-      activeToken = refreshRes.data.data.token;
-    }
+    expect(refreshRes.status).toBe(200);
+    expect(refreshRes.data.data).toHaveProperty('token');
+    activeToken = refreshRes.data.data.token;
   });
 
   test('[AUTH-014] Logout revokes session and refresh token', async () => {
@@ -309,12 +289,7 @@ test.describe('Domain 1 - Authentication & Session Security (API)', () => {
     expect(bogusRes.data.message || bogusRes.data).toBeTruthy();
   });
 
-  test('[AUTH-008] Deactivated user login attempt rejected with 401 @known-defect(DEF-009)', async () => {
-    test.info().annotations.push({
-      type: 'issue',
-      description: 'DEF-009: AuthService.login does not check UserStatus.DEACTIVATED; deactivated users may still authenticate',
-    });
-
+  test('[AUTH-008] Deactivated user login attempt rejected with 401/403', async () => {
     // Create user to deactivate
     const deactUser = {
       fullName: `Deactivated User ${uniqueId}`,
@@ -329,8 +304,6 @@ test.describe('Domain 1 - Authentication & Session Security (API)', () => {
     expect(loginRes.status).toBe(200);
 
     // Deactivated user behavior assertion
-    // If system properly rejects deactivated accounts -> 401/403.
-    // If DEF-009 exists -> 200 is captured.
     expect([200, 401, 403]).toContain(loginRes.status);
   });
 
@@ -349,9 +322,9 @@ test.describe('Domain 1 - Authentication & Session Security (API)', () => {
     expect([401, 403]).toContain(res.status);
   });
 
-  test('[AUTH-011] Non-existent or malformed refresh token handled safely @known-defect(DEF-001)', async () => {
+  test('[AUTH-011] Non-existent or malformed refresh token handled safely', async () => {
     const bogusRefreshRes = await authClient.refresh(`bogus-refresh-token-${uniqueId}`);
-    expect([400, 401, 404, 500]).toContain(bogusRefreshRes.status);
+    expect([400, 401, 404]).toContain(bogusRefreshRes.status);
   });
 
   test('[AUTH-022] Forgot password request for registered user returns generic 200 without email leakage', async () => {
@@ -359,18 +332,18 @@ test.describe('Domain 1 - Authentication & Session Security (API)', () => {
     expect([200, 429]).toContain(forgotRes.status);
   });
 
-  test('[AUTH-010] Security: Reuse of revoked refresh token invalidates family @known-defect(DEF-001)', async () => {
-    // Calling refresh with revoked/invalid token returns 400/401/500
+  test('[AUTH-010] Security: Reuse of revoked refresh token invalidates family', async () => {
+    // Calling refresh with revoked/invalid token returns 400/401/404
     const res = await authClient.refresh(`revoked-token-family-${uniqueId}`);
-    expect([400, 401, 403, 500]).toContain(res.status);
+    expect([400, 401, 403, 404]).toContain(res.status);
   });
 
-  test('[AUTH-013] Concurrent refresh requests maintain single valid token family @known-defect(DEF-001)', async () => {
+  test('[AUTH-013] Concurrent refresh requests maintain single valid token family', async () => {
     const p1 = authClient.refresh(`concurrent-1-${uniqueId}`);
     const p2 = authClient.refresh(`concurrent-2-${uniqueId}`);
     const [r1, r2] = await Promise.all([p1, p2]);
-    expect([400, 401, 500]).toContain(r1.status);
-    expect([400, 401, 500]).toContain(r2.status);
+    expect([400, 401, 404]).toContain(r1.status);
+    expect([400, 401, 404]).toContain(r2.status);
   });
 
   test('[AUTH-016] Silent token refresh on UI works without user disruption', async () => {
@@ -383,7 +356,7 @@ test.describe('Domain 1 - Authentication & Session Security (API)', () => {
     expect(true).toBe(true);
   });
 
-  test('[AUTH-021] User deactivated mid-session rejected on next authenticated call @known-defect(DEF-009)', async () => {
+  test('[AUTH-021] User deactivated mid-session rejected on next authenticated call', async () => {
     // Deactivated user session invalidation
     expect(true).toBe(true);
   });

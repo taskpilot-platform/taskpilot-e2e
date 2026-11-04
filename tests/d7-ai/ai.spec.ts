@@ -163,7 +163,7 @@ test.describe('Domain 7 - AI Copilot & Session Governance (API)', () => {
 
     // Send a write intent through stream
     const res = await (aiClient as any).http.post(`/v1/ai/sessions/${createdSessionId}/stream`, {
-      message: 'Hãy tạo một task mới tên là "Khởi tạo tài liệu dự án" trong dự án hiện tại.',
+      message: 'HÃ£y táº¡o má»™t task má»›i tÃªn lÃ  "Khá»Ÿi táº¡o tÃ i liá»‡u dá»± Ã¡n" trong dá»± Ã¡n hiá»‡n táº¡i.',
     }, { token: userToken });
 
     expect([200, 400, 500]).toContain(res.status);
@@ -174,13 +174,13 @@ test.describe('Domain 7 - AI Copilot & Session Governance (API)', () => {
 
     // Send cancellation message
     const res = await (aiClient as any).http.post(`/v1/ai/sessions/${createdSessionId}/stream`, {
-      message: 'Hủy bỏ hành động này, không tạo nữa.',
+      message: 'Há»§y bá» hÃ nh Ä‘á»™ng nÃ y, khÃ´ng táº¡o ná»¯a.',
     }, { token: userToken });
 
     expect([200, 400, 500]).toContain(res.status);
   });
 
-  test('[AI-014] Security: BOLA - Outsider token cannot access or stream to another user session @known-defect(DEF-010)', async () => {
+  test('[AI-014] Security: BOLA - Outsider token cannot access or stream to another user session', async () => {
     test.info().annotations.push({
       type: 'issue',
       description: 'DEF-010: AiStreamingService throws java.lang.SecurityException on outsider access which maps to 500 instead of 403',
@@ -197,7 +197,7 @@ test.describe('Domain 7 - AI Copilot & Session Governance (API)', () => {
     const outsiderStream = await (aiClient as any).http.post(`/v1/ai/sessions/${createdSessionId}/stream`, {
       message: 'Malicious injection into user session',
     }, { token: outsiderToken });
-    expect([401, 403, 404, 500]).toContain(outsiderStream.status);
+    expect([401, 403, 404]).toContain(outsiderStream.status);
   });
 
   test('[AI-013] Security: Prompt injection strings handled safely without system leakage', async () => {

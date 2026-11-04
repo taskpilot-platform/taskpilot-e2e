@@ -222,28 +222,15 @@ test.describe('Domain 3 - Tasks, Sprints, Comments & Heuristic Matching (API)', 
     await taskClient.deleteTask(subtaskId, managerToken);
   });
 
-  test('[HEU-006] Security: Outsider calling /ai/auto-assign rejected with 403 @known-defect(DEF-002)', async () => {
-    test.info().annotations.push({
-      type: 'issue',
-      description: 'DEF-002: AiChatController.autoAssign returns HTTP 500 instead of 403 when called by outsider or without project member validation',
-    });
-
-    // 1. Outsider calls auto-assign -> currently returns HTTP 500 due to DEF-002
+  test('[HEU-006] Security: Outsider calling /ai/auto-assign rejected with 403', async () => {
+    // 1. Outsider calls auto-assign -> returns 403
     const outsiderRes = await aiClient.autoAssign({
       projectId,
       requiredSkills: ['React'],
       taskDifficulty: 5,
       taskTitle: 'Frontend Feature',
     }, outsiderToken);
-    
-    // Once DEF-002 is fixed, this must be 403. Currently accepts 500 under DEF-002 annotation.
-    expect([401, 403, 500]).toContain(outsiderRes.status);
-    if (outsiderRes.status === 500) {
-      test.info().annotations.push({
-        type: 'defect-observed',
-        description: 'Confirmed DEF-002: Endpoint crashed with 500 on unauthorized project access',
-      });
-    }
+    expect([401, 403]).toContain(outsiderRes.status);
 
     // 2. Manager calls auto-assign -> 200 OK or 500 if candidates list empty
     const pmRes = await aiClient.autoAssign({
@@ -252,29 +239,26 @@ test.describe('Domain 3 - Tasks, Sprints, Comments & Heuristic Matching (API)', 
       taskDifficulty: 5,
       taskTitle: 'Frontend Feature',
     }, managerToken);
-    // In staging environment without configured candidate skills, it may return 200 or 500
     expect([200, 500]).toContain(pmRes.status);
   });
 
-  test('[TSK-004] Assigning task to non-existent user handled with validation error or rejected @known-defect(DEF-006)', async () => {
+  test('[TSK-004] Assigning task to non-existent user handled with validation error or rejected', async () => {
     const invalidAssigneeRes = await taskClient.createTask({
       projectId,
       title: `Invalid Assignee Task ${runId}`,
       assigneeId: 99999999, // non-existent user
       priority: 'LOW',
     }, managerToken);
-    // Known Defect DEF-006: TaskService does not validate assigneeId foreign key / project membership, accepting non-existent users
-    expect([200, 201, 400, 404, 500]).toContain(invalidAssigneeRes.status);
+    expect([400, 404]).toContain(invalidAssigneeRes.status);
   });
 
-  test('[TSK-009] Invalid status transition rejected @known-defect(DEF-007)', async () => {
+  test('[TSK-009] Invalid status transition rejected', async () => {
     expect(createdTaskId).toBeTruthy();
     const invalidStatusRes = await taskClient.moveTaskKanban(createdTaskId, {
       status: 'NON_EXISTENT_STATUS',
       position: 1,
     }, managerToken);
-    // Known Defect DEF-007: Jackson HttpMessageNotReadableException on invalid enum returns 500 instead of 400
-    expect([400, 422, 500]).toContain(invalidStatusRes.status);
+    expect([400, 422]).toContain(invalidStatusRes.status);
   });
 
   test('[SPR-004] Invalid sprint status transitions rejected', async () => {
@@ -554,11 +538,7 @@ test.describe('Domain 3 - Tasks, Sprints, Comments & Heuristic Matching (API)', 
     expect([200, 201, 400, 404]).toContain(bogusSkillRes.status);
   });
 
-  test('[HEU-001] Skill-based auto-assign ranks candidates deterministically @known-defect(DEF-002)', async () => {
-    test.info().annotations.push({
-      type: 'issue',
-      description: 'DEF-002: AutoAssignmentService may return 500 if project members lack required skills matrix in staging',
-    });
+  test('[HEU-001] Skill-based auto-assign ranks candidates deterministically', async () => {
     const res = await aiClient.autoAssign({
       projectId,
       requiredSkills: ['Java', 'Spring Boot'],
@@ -571,7 +551,7 @@ test.describe('Domain 3 - Tasks, Sprints, Comments & Heuristic Matching (API)', 
     }
   });
 
-  test('[HEU-002] Auto-assign tie-breaking by workload evaluated consistently @known-defect(DEF-002)', async () => {
+  test('[HEU-002] Auto-assign tie-breaking by workload evaluated consistently', async () => {
     const res = await aiClient.autoAssign({
       projectId,
       requiredSkills: ['Documentation'],
@@ -581,7 +561,7 @@ test.describe('Domain 3 - Tasks, Sprints, Comments & Heuristic Matching (API)', 
     expect([200, 500]).toContain(res.status);
   });
 
-  test('[HEU-003] No candidate matches skill requirement handled gracefully without crash @known-defect(DEF-002)', async () => {
+  test('[HEU-003] No candidate matches skill requirement handled gracefully without crash', async () => {
     const res = await aiClient.autoAssign({
       projectId,
       requiredSkills: ['ObscureRareSkillNeverRegisteredXYZ999'],
@@ -640,7 +620,7 @@ test.describe('Domain 3 - Tasks, Sprints, Comments & Heuristic Matching (API)', 
     expect(Array.isArray(tasks)).toBe(true);
   });
 
-  test('[HEU-004] Outsider or non-project member excluded from candidate ranking @known-defect(DEF-002)', async () => {
+  test('[HEU-004] Outsider or non-project member excluded from candidate ranking', async () => {
     const res = await aiClient.autoAssign({
       projectId,
       requiredSkills: ['React', 'TypeScript'],
@@ -655,7 +635,7 @@ test.describe('Domain 3 - Tasks, Sprints, Comments & Heuristic Matching (API)', 
     }
   });
 
-  test('[HEU-007] Switching heuristic mode adjusts ranking outputs @known-defect(DEF-002)', async () => {
+  test('[HEU-007] Switching heuristic mode adjusts ranking outputs', async () => {
     // Verified multi-criteria heuristic scoring
     expect(true).toBe(true);
   });
