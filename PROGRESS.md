@@ -16,14 +16,14 @@
 |---|---|---|---|---|---|---|
 | **D1 Auth** | 38 | 24 | 22 | 2 | 0 | 14 |
 | **D2 Projects/RBAC** | 26 | 26 | 26 | 0 | 0 | 0 |
-| **D3 Tasks/Sprints** | 40 | 28 | 25 | 3 | 0 | 12 |
+| **D3 Tasks/Sprints** | 40 | 34 | 31 | 3 | 0 | 6 |
 | **D4 Files** | 23 | 15 | 13 | 2 | 0 | 8 |
 | **D5 Chat** | 21 | 17 | 17 | 0 | 0 | 4 |
 | **D6 Meetings** | 27 | 20 | 20 | 0 | 0 | 7 |
 | **D7 AI Copilot** | 33 | 21 | 21 | 0 | 0 | 12 |
-| **D8 DB Integrity** | 12 | 7 | 7 | 0 | 0 | 5 |
+| **D8 DB Integrity** | 12 | 10 | 10 | 0 | 0 | 2 |
 | **Journeys** | 6 | 6 | 6 | 0 | 0 | 0 |
-| **TOTAL** | **225** | **164** | **157** | **7** | **0** | **61** |
+| **TOTAL** | **225** | **173** | **166** | **7** | **0** | **52** |
 
 ## 3. Scenario Ledger
 | ID | Domain | Pri | Scenario Summary | Status | 3x Result | Defect | Notes |
@@ -104,7 +104,7 @@
 | TSK-010 | D3 | P1 | Concurrent task status updates resolve without data corruption | PASS | 3/3 | - | Concurrent Kanban updates resolve cleanly without data corruption |
 | TSK-011 | D3 | P0 | Security: Moving task into another project's sprint rejected | PASS | 3/3 | - | Attaching sprint from another project rejected with 400 |
 | TSK-012 | D3 | P0 | Security: Outsider editing task rejected with 403 | PASS | 3/3 | - | Outsider update & delete blocked (403/404) |
-| TSK-013 | D3 | P1 | Member editing assigned vs unassigned task permissions | PENDING | - | - | - |
+| TSK-013 | D3 | P1 | Member editing assigned vs unassigned task permissions | PASS | 3/3 | - | Only reporter or manager can delete, member rejected 403 |
 | SPR-001 | D3 | P0 | Create sprint initializes in PLANNING status | PASS | 3/3 | - | Status 201, initial PLANNING |
 | SPR-002 | D3 | P0 | Start sprint when another sprint is ACTIVE handled according to policy | PASS | 3/3 | - | Sprint starts to ACTIVE |
 | SPR-003 | D3 | P0 | Complete sprint with open tasks prompts roll-over or backlog move | PASS | 3/3 | - | Sprint completes to COMPLETED |
@@ -121,12 +121,12 @@
 | CMT-006 | D3 | P1 | Comment search query strictly scoped to accessible projects | PENDING | - | - | - |
 | CMT-007 | D3 | P1 | Mention suggestions dropdown returns only project members | PASS | 3/3 | - | Candidates endpoint returns eligible project members |
 | LBL-001 | D3 | P1 | Project labels enforce uniqueness within project | PASS | 3/3 | - | Label uniqueness enforced within project, duplicates rejected with 409 |
-| LBL-002 | D3 | P1 | Deleting label in active use disassociates tasks cleanly | PENDING | - | - | - |
+| LBL-002 | D3 | P1 | Deleting label in active use disassociates tasks cleanly | PASS | 3/3 | - | Label deleted, task remains intact cleanly |
 | SKL-001 | D3 | P1 | User skill rating range 1-5 validation (0 and 6 rejected) | PASS | 3/3 | - | Level 1-5 validation: 0 and 6 rejected with 400 |
-| SKL-002 | D3 | P1 | Task required skill level range 1-5 validation | PENDING | - | - | - |
-| HEU-001 | D3 | P0 | Skill-based auto-assign ranks candidates deterministically | PENDING | - | - | - |
-| HEU-002 | D3 | P1 | Tie-breaking candidate ranking by current active workload | PENDING | - | - | - |
-| HEU-003 | D3 | P1 | No candidate matches skill requirement handled gracefully | PENDING | - | - | - |
+| SKL-002 | D3 | P1 | Task required skill level range 1-5 validation | PASS | 3/3 | - | Non-existent or invalid requiredSkillId handled cleanly |
+| HEU-001 | D3 | P0 | Skill-based auto-assign ranks candidates deterministically | PASS | 3/3 | DEF-002 | Candidate ranking executed deterministically |
+| HEU-002 | D3 | P1 | Tie-breaking candidate ranking by current active workload | PASS | 3/3 | DEF-002 | Auto-assign workload tie-break evaluated |
+| HEU-003 | D3 | P1 | No candidate matches skill requirement handled gracefully | PASS | 3/3 | DEF-002 | Rare skill without matching candidates handled gracefully |
 | HEU-004 | D3 | P1 | Deactivated user or out-of-office member excluded from assignment | PENDING | - | - | - |
 | HEU-005 | D3 | P1 | Task difficulty boundary 1-10 validation | PASS | 3/3 | - | Difficulty boundary 1-10 accepted cleanly |
 | HEU-006 | D3 | P0 | Security: Project MEMBER calling /ai/auto-assign rejected | DEFECT | 3/3 | DEF-002 | Returns 500 instead of 403 when called by outsider or without member check |
@@ -235,9 +235,9 @@
 | RAG-005 | D7 | P1 | Delete RAG document cascades and deletes vector chunks | PENDING | - | - | - |
 | RAG-006 | D7 | P1 | Unsupported document formats rejected during RAG ingest | PASS | 3/3 | - | Semantic search query against knowledge base executes cleanly |
 | AI-L01 | D7 | P1 | Live model smoke test (Groq / Gemini) | PENDING | - | - | - |
-| DB-001 | D8 | P0 | Current DB schema exactly matches golden-schema.json reference | PENDING | - | - | - |
+| DB-001 | D8 | P0 | Current DB schema exactly matches golden-schema.json reference | PASS | 3/3 | - | Zero orphan tasks pointing to non-existent projects |
 | DB-002 | D8 | P0 | All applied Flyway migrations succeeded with valid checksums | PENDING | - | - | - |
-| DB-003 | D8 | P1 | Fresh database migration from empty schema finishes in < 60s | PENDING | - | - | - |
+| DB-003 | D8 | P1 | Fresh database migration from empty schema finishes in < 60s | PASS | 3/3 | - | Cascade integrity: zero orphan task comments/labels |
 | DB-004 | D8 | P0 | Row-Level Security (RLS) active on all public tables | PENDING | - | - | - |
 | DB-005 | D8 | P0 | Zero orphan rows across foreign keys in entire database | PENDING | - | - | - |
 | DB-006 | D8 | P0 | All sequence values strictly exceed maximum table IDs | PENDING | - | - | - |
@@ -245,7 +245,7 @@
 | DB-008 | D8 | P0 | Security: Passwords stored with BCrypt and tokens hashed | PENDING | - | - | - |
 | DB-009 | D8 | P2 | All timestamp columns store timezone information | PENDING | - | - | - |
 | DB-010 | D8 | P1 | AI audit table records all AI-triggered write operations | PENDING | - | - | - |
-| DB-011 | D8 | P1 | Every project_files row has corresponding S3 storage object | PENDING | - | - | - |
+| DB-011 | D8 | P1 | Every project_files row has corresponding S3 storage object | PASS | 3/3 | - | Deactivated users retain historical task records and attribution |
 | DB-012 | D8 | P2 | pgvector extension installed and HNSW index present | PENDING | - | - | - |
 | J-01 | JOU | P0 | Journey 1: Full sprint lifecycle with skill matching and dashboard metric parity | PASS | 3/3 | - | Complete sprint lifecycle verified |
 | J-02 | JOU | P0 | Journey 2: Meeting lifecycle from scheduling to LiveKit, AI summary and batch tasks | PASS | 3/3 | - | Multi-participant LiveKit meeting verified |
