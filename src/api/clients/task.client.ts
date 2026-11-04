@@ -56,6 +56,10 @@ export class TaskClient {
     return this.http.delete<void>(`/v1/tasks/${id}`, { token });
   }
 
+  public updateTaskSprint(id: number, sprintId: number, token: string): Promise<HttpResponse<any>> {
+    return this.http.patch<any>(`/v1/tasks/${id}/sprint`, { sprintId }, { token });
+  }
+
   public autoAssign(taskId: number, token: string): Promise<HttpResponse<any>> {
     return this.http.post(`/v1/ai/auto-assign`, { taskId }, { token });
   }

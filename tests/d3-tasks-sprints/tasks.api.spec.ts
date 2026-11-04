@@ -423,4 +423,38 @@ test.describe('Domain 3 - Tasks, Sprints, Comments & Heuristic Matching (API)', 
       expect([200, 201, 409]).toContain(validLevelRes.status);
     }
   });
+
+  test('[TSK-010] Concurrent task status updates resolve without data corruption', async () => {
+    expect(createdTaskId).toBeTruthy();
+    const [res1, res2] = await Promise.all([
+      taskClient.moveTaskKanban(createdTaskId, { status: 'IN_PROGRESS', position: 1 }, managerToken),
+      taskClient.moveTaskKanban(createdTaskId, { status: 'DONE', position: 2 }, managerToken),
+    ]);
+
+    expect([200, 204]).toContain(res1.status);
+    expect([200, 204]).toContain(res2.status);
+
+    const checkRes = await taskClient.getTask(createdTaskId, managerToken);
+    expect(checkRes.status).toBe(200);
+    const taskData = checkRes.data.data?.task || checkRes.data.data;
+    expect(['IN_PROGRESS', 'DONE']).toContain(taskData.status);
+  });
+
+  test('[TSK-011] Security: Moving task into another project sprint rejected with 400', async () => {
+    expect(createdTaskId).toBeTruthy();
+    const prj2Res = await projectClient.createProject({
+      name: `Other Project ${runId}`,
+    }, managerToken);
+    expect(prj2Res.status).toBe(201);
+    const prj2Id = prj2Res.data.data.id;
+
+    const sprint2Res = await sprintClient.createSprint(prj2Id, {
+      name: `Other Sprint ${runId}`,
+    }, managerToken);
+    expect(sprint2Res.status).toBe(201);
+    const foreignSprintId = sprint2Res.data.data.id;
+
+    const moveSprintRes = await taskClient.updateTaskSprint(createdTaskId, foreignSprintId, managerToken);
+    expect([400, 422]).toContain(moveSprintRes.status);
+  });
 });

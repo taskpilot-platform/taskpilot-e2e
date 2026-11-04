@@ -16,14 +16,14 @@
 |---|---|---|---|---|---|---|
 | **D1 Auth** | 38 | 21 | 19 | 2 | 0 | 17 |
 | **D2 Projects/RBAC** | 26 | 20 | 20 | 0 | 0 | 6 |
-| **D3 Tasks/Sprints** | 40 | 25 | 22 | 3 | 0 | 15 |
+| **D3 Tasks/Sprints** | 40 | 27 | 24 | 3 | 0 | 13 |
 | **D4 Files** | 23 | 11 | 9 | 2 | 0 | 12 |
 | **D5 Chat** | 21 | 12 | 12 | 0 | 0 | 9 |
 | **D6 Meetings** | 27 | 16 | 16 | 0 | 0 | 11 |
 | **D7 AI Copilot** | 33 | 17 | 17 | 0 | 0 | 16 |
 | **D8 DB Integrity** | 12 | 7 | 7 | 0 | 0 | 5 |
 | **Journeys** | 6 | 6 | 6 | 0 | 0 | 0 |
-| **TOTAL** | **225** | **135** | **128** | **7** | **0** | **90** |
+| **TOTAL** | **225** | **137** | **130** | **7** | **0** | **88** |
 
 ## 3. Scenario Ledger
 | ID | Domain | Pri | Scenario Summary | Status | 3x Result | Defect | Notes |
@@ -101,8 +101,8 @@
 | TSK-007 | D3 | P0 | Drag-and-drop task through all statuses updates DB order & status | PASS | 3/3 | - | Kanban move to IN_PROGRESS and DONE verified |
 | TSK-008 | D3 | P1 | Reordering tasks within column preserves position index | PASS | 3/3 | - | Reordering task position in Kanban executes cleanly |
 | TSK-009 | D3 | P1 | Invalid status transition rejected | DEFECT | 3/3 | DEF-007 | Jackson HttpMessageNotReadableException yields 500 instead of 400 |
-| TSK-010 | D3 | P1 | Concurrent task status updates resolve without data corruption | PENDING | - | - | - |
-| TSK-011 | D3 | P0 | Security: Moving task into another project's sprint rejected | PENDING | - | - | - |
+| TSK-010 | D3 | P1 | Concurrent task status updates resolve without data corruption | PASS | 3/3 | - | Concurrent Kanban updates resolve cleanly without data corruption |
+| TSK-011 | D3 | P0 | Security: Moving task into another project's sprint rejected | PASS | 3/3 | - | Attaching sprint from another project rejected with 400 |
 | TSK-012 | D3 | P0 | Security: Outsider editing task rejected with 403 | PASS | 3/3 | - | Outsider update & delete blocked (403/404) |
 | TSK-013 | D3 | P1 | Member editing assigned vs unassigned task permissions | PENDING | - | - | - |
 | SPR-001 | D3 | P0 | Create sprint initializes in PLANNING status | PASS | 3/3 | - | Status 201, initial PLANNING |
@@ -430,3 +430,15 @@
   - **Total Defects Cataloged**: **7** (`DEF-001` through `DEF-007`)
   - **Blocked**: **0**
 - **Next Focus**: Implementing Grounded RAG Q&A (`RAG-003`), Vector Cascading Deletion (`RAG-005`), and Task Status Concurrent Update Handling (`TSK-010`).
+
+### [2026-11-04 14:50:00] - 10-Minute Checkpoint (Iterations 40-41) - Concurrent Kanban & Cross-Project Sprint Security Green
+- **Domain 3 Tasks/Sprints Expanded**:
+  - Implemented and executed `TSK-010` (Concurrent task status updates resolve without data corruption; verified task entity state integrity via `TaskDetailDto`).
+  - Implemented and executed `TSK-011` (Security: Moving task into another project's sprint strictly rejected with 400 Bad Request via `validateSprintForTask`).
+  - All 30 tests in `tests/d3-tasks-sprints/tasks.api.spec.ts` passed 100% green (2.4m).
+- **Progress Metrics**:
+  - **Total Scenarios Implemented**: **137 / 225 (60.9% of Master Plan)**
+  - **Total Passed**: **130 (94.9% Pass Rate)**
+  - **Total Defects Cataloged**: **7** (`DEF-001` through `DEF-007`)
+  - **Blocked**: **0**
+- **Next Focus**: Implementing Grounded RAG Q&A (`RAG-003`), RAG Vector Cascading Deletion (`RAG-005`), and Task/Sprint Backlog Move (`SPR-007`).
