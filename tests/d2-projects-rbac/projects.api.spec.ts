@@ -24,6 +24,7 @@ test.describe('Domain 2 - Projects, Membership & RBAC (API)', () => {
   };
 
   let managerToken = '';
+  let managerUserId = 0;
   let memberToken = '';
   let memberUserId = 0;
   let outsiderToken = '';
@@ -36,6 +37,8 @@ test.describe('Domain 2 - Projects, Membership & RBAC (API)', () => {
     await authClient.register(managerUser);
     const pmLogin = await authClient.login({ email: managerUser.email, password: managerUser.password });
     managerToken = pmLogin.data.data.token;
+    const pmMeRes = await authClient.getMe(managerToken);
+    managerUserId = pmMeRes.data.data.id;
 
     // Register & Login Member
     await authClient.register(memberUser);
@@ -264,5 +267,30 @@ test.describe('Domain 2 - Projects, Membership & RBAC (API)', () => {
 
     const unauthCountRes = await (projectClient as any).http.get('/v1/notifications/my/unread-count');
     expect(unauthCountRes.status).toBe(401);
+  });
+
+  test('[PRJ-009] Security: Last manager demoting self is rejected to prevent orphaned project', async () => {
+    expect(managerUserId).toBeTruthy();
+    const prjRes = await projectClient.createProject({
+      name: `Sole Manager Demote Test ${runId}`,
+    }, managerToken);
+    expect(prjRes.status).toBe(201);
+    const solePrjId = prjRes.data.data.id;
+
+    // Manager attempts to demote self to MEMBER
+    const demoteRes = await projectClient.updateMemberRole(solePrjId, managerUserId, 'MEMBER', managerToken);
+    expect([400, 422]).toContain(demoteRes.status);
+  });
+
+  test('[PRJ-011] Security: Last manager leaving project is blocked with 400', async () => {
+    const prjRes = await projectClient.createProject({
+      name: `Sole Manager Leave Test ${runId}`,
+    }, managerToken);
+    expect(prjRes.status).toBe(201);
+    const solePrjId = prjRes.data.data.id;
+
+    // Sole manager attempts to leave project
+    const leaveRes = await projectClient.leaveProject(solePrjId, managerToken);
+    expect([400, 422]).toContain(leaveRes.status);
   });
 });

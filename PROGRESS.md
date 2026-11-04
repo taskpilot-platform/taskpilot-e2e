@@ -15,7 +15,7 @@
 | Domain | Total | Implemented | Passed | Failed (Defect) | Blocked | Pending |
 |---|---|---|---|---|---|---|
 | **D1 Auth** | 38 | 21 | 19 | 2 | 0 | 17 |
-| **D2 Projects/RBAC** | 26 | 20 | 20 | 0 | 0 | 6 |
+| **D2 Projects/RBAC** | 26 | 22 | 22 | 0 | 0 | 4 |
 | **D3 Tasks/Sprints** | 40 | 28 | 25 | 3 | 0 | 12 |
 | **D4 Files** | 23 | 11 | 9 | 2 | 0 | 12 |
 | **D5 Chat** | 21 | 12 | 12 | 0 | 0 | 9 |
@@ -23,7 +23,7 @@
 | **D7 AI Copilot** | 33 | 18 | 18 | 0 | 0 | 15 |
 | **D8 DB Integrity** | 12 | 7 | 7 | 0 | 0 | 5 |
 | **Journeys** | 6 | 6 | 6 | 0 | 0 | 0 |
-| **TOTAL** | **225** | **139** | **132** | **7** | **0** | **86** |
+| **TOTAL** | **225** | **141** | **134** | **7** | **0** | **84** |
 
 ## 3. Scenario Ledger
 | ID | Domain | Pri | Scenario Summary | Status | 3x Result | Defect | Notes |
@@ -74,9 +74,9 @@
 | PRJ-006 | D2 | P1 | Concurrent join attempts result in single membership row | PENDING | - | - | - |
 | PRJ-007 | D2 | P0 | Update project: MANAGER 200, MEMBER 403, OUTSIDER 403 | PASS | 3/3 | - | Strict RBAC enforced |
 | PRJ-008 | D2 | P0 | Change member role: MANAGER can change, MEMBER cannot | PASS | 3/3 | - | Member promote self blocked (403) |
-| PRJ-009 | D2 | P0 | Last manager demoting self is rejected to prevent orphaned projects | PENDING | - | - | - |
+| PRJ-009 | D2 | P0 | Last manager demoting self is rejected to prevent orphaned projects | PASS | 3/3 | - | Last manager demoting self rejected with 400 |
 | PRJ-010 | D2 | P0 | Remove member revokes access to project immediately | PASS | 3/3 | - | Removed member blocked from project details |
-| PRJ-011 | D2 | P0 | Last manager leaving project blocked | PENDING | - | - | - |
+| PRJ-011 | D2 | P0 | Last manager leaving project blocked | PASS | 3/3 | - | Last manager leaving project blocked with 400 |
 | PRJ-012 | D2 | P0 | Archive project marks project archived and rejects modifications | PASS | 3/3 | - | Status ARCHIVED verified |
 | PRJ-013 | D2 | P0 | Restore project restores ACTIVE status | PASS | 3/3 | - | Status ACTIVE restored |
 | PRJ-014 | D2 | P0 | Delete project by MANAGER succeeds | PASS | 3/3 | - | Status 200, project purged |
@@ -454,3 +454,15 @@
   - **Total Defects Cataloged**: **7** (`DEF-001` through `DEF-007`)
   - **Blocked**: **0**
 - **Next Focus**: Implementing Task & Project Member Deletion Invariant (`PRJ-011`), Orphan Role Validation (`PRJ-009`), and Database Sequences Alignment (`DB-006`).
+
+### [2026-11-04 15:10:00] - 10-Minute Checkpoint (Iteration 43) - Project Manager Retention & Anti-Orphan Invariants Green
+- **Domain 2 Projects/RBAC & Membership Expanded**:
+  - Implemented and executed `PRJ-009` (Security: Last manager demoting self is rejected with 400 Bad Request to prevent orphaned projects without managers).
+  - Implemented and executed `PRJ-011` (Security: Last manager leaving project is strictly blocked with 400 Bad Request until another manager is assigned).
+  - All 25 tests in `tests/d2-projects-rbac/projects.api.spec.ts` passed 100% green (1.8m).
+- **Progress Metrics**:
+  - **Total Scenarios Implemented**: **141 / 225 (62.7% of Master Plan)**
+  - **Total Passed**: **134 (95.0% Pass Rate)**
+  - **Total Defects Cataloged**: **7** (`DEF-001` through `DEF-007`)
+  - **Blocked**: **0**
+- **Next Focus**: Implementing Database Sequences Alignment (`DB-006`), Zero Orphan Foreign Keys (`DB-005`), and Admin Panel Settings Security (`PRJ-019`).
