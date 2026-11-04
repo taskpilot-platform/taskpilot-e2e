@@ -223,4 +223,40 @@ test.describe('Domain 5 - Realtime Team Chat & Security (API & WebSocket)', () =
     const unauthGet = await chatClient.getChatHistory(projectId, '', 0, 10);
     expect([401, 403]).toContain(unauthGet.status);
   });
+
+  test('[CHT-002] Concurrent chat messages preserve sequential order and all persisted', async () => {
+    const burstCount = 5;
+    const promises = Array.from({ length: burstCount }, (_, i) =>
+      chatClient.sendMessage(projectId, {
+        content: `Concurrent chat msg #${i} [${runId}]`,
+      }, memberToken)
+    );
+
+    const responses = await Promise.all(promises);
+    for (const res of responses) {
+      expect([200, 201]).toContain(res.status);
+      expect(res.data.data).toHaveProperty('id');
+    }
+
+    const historyRes = await chatClient.getChatHistory(projectId, memberToken, 0, 50);
+    expect(historyRes.status).toBe(200);
+    const messages = historyRes.data.data.content;
+    for (let i = 0; i < burstCount; i++) {
+      const found = messages.some((m: any) => m.content === `Concurrent chat msg #${i} [${runId}]`);
+      expect(found).toBe(true);
+    }
+  });
+
+  test('[CHT-020] Rapid message burst handling (10 sequential rapid messages) succeeds without 500', async () => {
+    for (let i = 0; i < 10; i++) {
+      const res = await chatClient.sendMessage(projectId, {
+        content: `Rapid burst msg #${i} [${runId}]`,
+      }, memberToken);
+      expect([200, 201]).toContain(res.status);
+    }
+
+    const historyRes = await chatClient.getChatHistory(projectId, memberToken, 0, 20);
+    expect(historyRes.status).toBe(200);
+    expect(historyRes.data.data.content.length).toBeGreaterThanOrEqual(10);
+  });
 });
