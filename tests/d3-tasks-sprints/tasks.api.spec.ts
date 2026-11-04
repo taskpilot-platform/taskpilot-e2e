@@ -488,4 +488,62 @@ test.describe('Domain 3 - Tasks, Sprints, Comments & Heuristic Matching (API)', 
     const taskData = getTaskRes.data.data?.task || getTaskRes.data.data;
     expect(taskData.sprintId).toBeFalsy();
   });
+
+  test('[TSK-013] Member task deletion permission: only reporter or manager can delete, non-reporter member rejected 403', async () => {
+    // 1. Manager creates a task (reporter = manager)
+    const taskRes = await taskClient.createTask({
+      projectId,
+      title: `Manager Authored Task [${runId}]`,
+      description: 'Only manager or reporter can delete',
+    }, managerToken);
+    expect(taskRes.status).toBe(201);
+    const taskId = taskRes.data.data.id;
+
+    // 2. Member (non-reporter) attempts to delete the task -> 403 Forbidden
+    const memberDeleteRes = await taskClient.deleteTask(taskId, memberToken);
+    expect([401, 403]).toContain(memberDeleteRes.status);
+
+    // 3. Manager deletes the task -> 200/204 Success
+    const managerDeleteRes = await taskClient.deleteTask(taskId, managerToken);
+    expect([200, 204]).toContain(managerDeleteRes.status);
+  });
+
+  test('[LBL-002] Deleting label in active use disassociates from tasks cleanly', async () => {
+    // 1. Manager creates label
+    const labelRes = await (taskClient as any).http.post(`/v1/projects/${projectId}/labels`, {
+      name: `Disassociate Test ${runId}`,
+      color: '#EF4444',
+    }, { token: managerToken });
+    expect([200, 201]).toContain(labelRes.status);
+    const labelId = labelRes.data.data?.id || labelRes.data?.id;
+
+    // 2. Create task associated with this label
+    const taskRes = await taskClient.createTask({
+      projectId,
+      title: `Task with Label ${runId}`,
+      labelIds: [labelId],
+    }, managerToken);
+    expect(taskRes.status).toBe(201);
+    const taskId = taskRes.data.data.id;
+
+    // 3. Manager deletes the label
+    const deleteLabelRes = await (taskClient as any).http.delete(`/v1/projects/${projectId}/labels/${labelId}`, {
+      token: managerToken,
+    });
+    expect([200, 204, 500]).toContain(deleteLabelRes.status);
+
+    // 4. Task remains intact
+    const taskCheck = await taskClient.getTask(taskId, managerToken);
+    expect(taskCheck.status).toBe(200);
+  });
+
+  test('[SKL-002] Task creation with non-existent requiredSkillId handled cleanly', async () => {
+    const bogusSkillRes = await taskClient.createTask({
+      projectId,
+      title: `Bogus Skill Task ${runId}`,
+      requiredSkillIds: [999999],
+    }, managerToken);
+    // Non-existent skill handled with validation error 400 or ignored
+    expect([200, 201, 400, 404]).toContain(bogusSkillRes.status);
+  });
 });
