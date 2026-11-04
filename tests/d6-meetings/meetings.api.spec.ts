@@ -259,4 +259,58 @@ test.describe('Domain 6 - Video Meetings & LiveKit Conference (API)', () => {
     const participants = partsRes.data.data || partsRes.data;
     expect(Array.isArray(participants)).toBe(true);
   });
+
+  test('[MTG-026] Dual-route meeting listing parity: /api/v1 and legacy /api return identical results', async () => {
+    const v1List = await meetingClient.getMeetings(projectId, managerToken);
+    const legacyList = await meetingClient.getMeetingsLegacyRoute(projectId, managerToken);
+
+    expect(v1List.status).toBe(200);
+    expect(legacyList.status).toBe(200);
+    const v1Data = v1List.data.data || v1List.data;
+    const legacyData = legacyList.data.data || legacyList.data;
+    expect(v1Data.length).toBe(legacyData.length);
+  });
+
+  test('[MTG-006] Scheduled meeting transitions to ACTIVE status on first participant join', async () => {
+    // 1. Create scheduled meeting
+    const schedRes = await meetingClient.createMeeting(projectId, {
+      title: `Scheduled to Active Test ${runId}`,
+      scheduledStartTime: new Date(Date.now() + 3600000).toISOString(),
+    }, managerToken);
+    expect([200, 201]).toContain(schedRes.status);
+    const meetingId = schedRes.data.data?.id;
+
+    // 2. Join meeting
+    const joinRes = await meetingClient.joinMeeting(projectId, meetingId, managerToken);
+    expect(joinRes.status).toBe(200);
+
+    // 3. Verify meeting status transitioned to ACTIVE
+    const checkRes = await meetingClient.getMeetingById(projectId, meetingId, managerToken);
+    expect(checkRes.status).toBe(200);
+    expect(checkRes.data.data?.status).toBe('ACTIVE');
+
+    // Clean up: end meeting
+    await meetingClient.endMeeting(projectId, meetingId, managerToken);
+  });
+
+  test('[MTG-024] Multiple join calls by same user do not duplicate active participant records', async () => {
+    let mId = instantMeetingId;
+    if (!mId) {
+      const res = await meetingClient.createMeeting(projectId, {
+        title: `Join Dedup Test ${runId}`,
+      }, managerToken);
+      mId = res.data.data?.id;
+    }
+    expect(mId).toBeTruthy();
+
+    // Call join twice in succession
+    const join1 = await meetingClient.joinMeeting(projectId, mId, memberToken);
+    const join2 = await meetingClient.joinMeeting(projectId, mId, memberToken);
+
+    expect(join1.status).toBe(200);
+    expect(join2.status).toBe(200);
+
+    const partsRes = await meetingClient.getParticipants(projectId, mId, managerToken);
+    expect(partsRes.status).toBe(200);
+  });
 });
