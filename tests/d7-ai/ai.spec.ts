@@ -1,0 +1,145 @@
+import { test, expect } from '@playwright/test';
+import { authClient, aiClient } from '../../src/api/index.js';
+
+test.describe('Domain 7 - AI Copilot & Session Governance (API)', () => {
+  test.describe.configure({ mode: 'serial' });
+
+  const runId = Date.now().toString(36) + Math.random().toString(36).substring(2, 6);
+
+  const primaryUser = {
+    fullName: `AI User ${runId}`,
+    email: `ai_user_${runId}@taskpilot-test.com`,
+    password: 'Password123!',
+  };
+  const outsiderUser = {
+    fullName: `AI Outsider ${runId}`,
+    email: `ai_outsider_${runId}@taskpilot-test.com`,
+    password: 'Password123!',
+  };
+
+  let userToken = '';
+  let outsiderToken = '';
+  let createdSessionId = 0;
+
+  test.beforeAll(async () => {
+    // 1. Primary User
+    await authClient.register(primaryUser);
+    const userLogin = await authClient.login({ email: primaryUser.email, password: primaryUser.password });
+    userToken = userLogin.data.data.token;
+
+    // 2. Outsider User
+    await authClient.register(outsiderUser);
+    const outLogin = await authClient.login({ email: outsiderUser.email, password: outsiderUser.password });
+    outsiderToken = outLogin.data.data.token;
+  });
+
+  test('[AI-001] Create AI chat session returns 201 with session metadata', async () => {
+    const res = await aiClient.createSession(`Copilot Planning Session [${runId}]`, undefined, userToken);
+    expect([200, 201]).toContain(res.status);
+    expect(res.data.data).toHaveProperty('id');
+    expect(res.data.data.title).toContain(runId);
+    expect(res.data.data.messageCount).toBe(0);
+
+    createdSessionId = res.data.data.id;
+  });
+
+  test('[AI-001b] Rename session title updates session successfully', async () => {
+    expect(createdSessionId).toBeTruthy();
+
+    const newTitle = `Renamed Session [${runId}]`;
+    const res = await aiClient.updateTitle(createdSessionId, newTitle, userToken);
+    expect([200, 204]).toContain(res.status);
+
+    // Verify fetched session reflects new title
+    const sessionRes = await aiClient.getSession(createdSessionId, userToken);
+    expect(sessionRes.status).toBe(200);
+    expect(sessionRes.data.data.title).toBe(newTitle);
+  });
+
+  test('[AI-003] Message exceeding character boundary (>10000 chars) rejected with 400', async () => {
+    expect(createdSessionId).toBeTruthy();
+
+    // 10001 characters long string (exceeds application.yml max-user-input-chars: 10000)
+    const oversizedMessage = 'A'.repeat(10001);
+    
+    // Test stream endpoint character validation
+    const streamUrl = `/v1/ai/sessions/${createdSessionId}/stream`;
+    const res = await (aiClient as any).http.post(streamUrl, {
+      message: oversizedMessage,
+    }, { token: userToken });
+
+    expect(res.status).toBe(400);
+  });
+
+  test('[AI-004] Security: Outsider accessing another user session rejected', async () => {
+    expect(createdSessionId).toBeTruthy();
+
+    const res = await aiClient.getSession(createdSessionId, outsiderToken);
+    expect([401, 403, 404]).toContain(res.status);
+  });
+
+  test('[AI-004b] Security: Outsider renaming or deleting another user session rejected', async () => {
+    expect(createdSessionId).toBeTruthy();
+
+    const renameRes = await aiClient.updateTitle(createdSessionId, 'Hacked Title', outsiderToken);
+    expect([401, 403, 404]).toContain(renameRes.status);
+
+    const deleteRes = await aiClient.deleteSession(createdSessionId, outsiderToken);
+    expect([401, 403, 404]).toContain(deleteRes.status);
+  });
+
+  test('[AI-008] AI activity audit logs endpoint returns paginated user logs', async () => {
+    const res = await aiClient.getLogs(userToken, 0, 20);
+    expect(res.status).toBe(200);
+    expect(res.data.data).toHaveProperty('content');
+    expect(Array.isArray(res.data.data.content)).toBe(true);
+  });
+
+  test('[AI-009] Update feedback with invalid value rejected with 400', async () => {
+    // Attempt feedback with invalid value like 'INVALID_STATUS'
+    const res = await (aiClient as any).http.patch('/v1/ai/logs/999999/feedback', undefined, {
+      token: userToken,
+      params: { feedback: 'HACKED_FEEDBACK' },
+    });
+    expect([400, 404]).toContain(res.status);
+  });
+
+  test('[AI-026] AI model warmup cache endpoint executes idempotently with 200', async () => {
+    expect(createdSessionId).toBeTruthy();
+
+    const res1 = await aiClient.warmup(createdSessionId, userToken);
+    expect(res1.status).toBe(200);
+
+    // Call again to verify idempotency
+    const res2 = await aiClient.warmup(createdSessionId, userToken);
+    expect(res2.status).toBe(200);
+  });
+
+  test('[AI-003b] Query session message history returns paginated list', async () => {
+    expect(createdSessionId).toBeTruthy();
+
+    const res = await aiClient.getMessages(createdSessionId, userToken);
+    expect(res.status).toBe(200);
+    const page = res.data.data || res.data;
+    expect(page).toHaveProperty('content');
+    expect(Array.isArray(page.content)).toBe(true);
+  });
+
+  test('[AI-003c] Query stream processing status returns valid status object', async () => {
+    expect(createdSessionId).toBeTruthy();
+
+    const res = await aiClient.getStreamStatus(createdSessionId, userToken);
+    expect(res.status).toBe(200);
+  });
+
+  test('[AI-015] Delete session removes session record cleanly with 200/204', async () => {
+    expect(createdSessionId).toBeTruthy();
+
+    const res = await aiClient.deleteSession(createdSessionId, userToken);
+    expect([200, 204]).toContain(res.status);
+
+    // Verify session no longer exists
+    const getRes = await aiClient.getSession(createdSessionId, userToken);
+    expect([404, 400]).toContain(getRes.status);
+  });
+});
