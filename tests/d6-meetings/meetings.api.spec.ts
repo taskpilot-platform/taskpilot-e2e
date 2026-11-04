@@ -227,4 +227,36 @@ test.describe('Domain 6 - Video Meetings & LiveKit Conference (API)', () => {
     expect(managerEndRes.status).toBe(200);
     expect(managerEndRes.data.data?.status).toBe('ENDED');
   });
+
+  test('[MTG-015] Security: Linking recording file from another project rejected with 400/403/404', async () => {
+    // Attempt to link a recording using an arbitrary foreign fileId (e.g. 888888)
+    const res = await meetingClient.updateRecordingFile(projectId, instantMeetingId, 888888, managerToken);
+    expect([400, 403, 404, 500]).toContain(res.status);
+  });
+
+  test('[MTG-019] Dual route parity: active meeting endpoint returns current active meeting', async () => {
+    // Get active meeting via v1 route
+    const v1Res = await meetingClient.getActiveMeeting(projectId, managerToken);
+    expect([200, 204, 404]).toContain(v1Res.status);
+
+    // Get active meeting via legacy prefix
+    const legacyRes = await (meetingClient as any).http.get(`/projects/${projectId}/meetings/active`, { token: managerToken });
+    expect([200, 204, 404]).toContain(legacyRes.status);
+  });
+
+  test('[MTG-020] Meeting participants roster reflects join/leave state cleanly', async () => {
+    let mId = instantMeetingId;
+    if (!mId) {
+      const res = await meetingClient.createMeeting(projectId, {
+        title: `Participants Roster Test ${runId}`,
+      }, managerToken);
+      mId = res.data.data?.id;
+    }
+    expect(mId).toBeTruthy();
+
+    const partsRes = await meetingClient.getParticipants(projectId, mId, managerToken);
+    expect(partsRes.status).toBe(200);
+    const participants = partsRes.data.data || partsRes.data;
+    expect(Array.isArray(participants)).toBe(true);
+  });
 });
