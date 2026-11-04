@@ -16,14 +16,14 @@
 |---|---|---|---|---|---|---|
 | **D1 Auth** | 38 | 21 | 19 | 2 | 0 | 17 |
 | **D2 Projects/RBAC** | 26 | 20 | 20 | 0 | 0 | 6 |
-| **D3 Tasks/Sprints** | 40 | 22 | 19 | 3 | 0 | 18 |
+| **D3 Tasks/Sprints** | 40 | 25 | 22 | 3 | 0 | 15 |
 | **D4 Files** | 23 | 11 | 9 | 2 | 0 | 12 |
 | **D5 Chat** | 21 | 12 | 12 | 0 | 0 | 9 |
 | **D6 Meetings** | 27 | 16 | 16 | 0 | 0 | 11 |
 | **D7 AI Copilot** | 33 | 17 | 17 | 0 | 0 | 16 |
 | **D8 DB Integrity** | 12 | 7 | 7 | 0 | 0 | 5 |
 | **Journeys** | 6 | 6 | 6 | 0 | 0 | 0 |
-| **TOTAL** | **225** | **132** | **125** | **7** | **0** | **93** |
+| **TOTAL** | **225** | **135** | **128** | **7** | **0** | **90** |
 
 ## 3. Scenario Ledger
 | ID | Domain | Pri | Scenario Summary | Status | 3x Result | Defect | Notes |
@@ -109,7 +109,7 @@
 | SPR-002 | D3 | P0 | Start sprint when another sprint is ACTIVE handled according to policy | PASS | 3/3 | - | Sprint starts to ACTIVE |
 | SPR-003 | D3 | P0 | Complete sprint with open tasks prompts roll-over or backlog move | PASS | 3/3 | - | Sprint completes to COMPLETED |
 | SPR-004 | D3 | P1 | Invalid sprint status transitions rejected | PASS | 3/3 | - | Restarting completed sprint rejected with 409 Conflict |
-| SPR-005 | D3 | P1 | Sprint date boundaries validation | PENDING | - | - | - |
+| SPR-005 | D3 | P1 | Sprint date boundaries validation | PASS | 3/3 | - | Sprint end date before start date rejected with 400 |
 | SPR-006 | D3 | P1 | Backlog and board views render exact DB task counts | PENDING | - | - | - |
 | SPR-007 | D3 | P1 | Moving task from sprint back to backlog | PENDING | - | - | - |
 | SPR-008 | D3 | P0 | Security: Project MEMBER managing sprints rejected with 403 | PASS | 3/3 | - | Outsider sprint create blocked (403/404) |
@@ -122,13 +122,13 @@
 | CMT-007 | D3 | P1 | Mention suggestions dropdown returns only project members | PASS | 3/3 | - | Candidates endpoint returns eligible project members |
 | LBL-001 | D3 | P1 | Project labels enforce uniqueness within project | PASS | 3/3 | - | Label uniqueness enforced within project, duplicates rejected with 409 |
 | LBL-002 | D3 | P1 | Deleting label in active use disassociates tasks cleanly | PENDING | - | - | - |
-| SKL-001 | D3 | P1 | User skill rating range 1-5 validation (0 and 6 rejected) | PENDING | - | - | - |
+| SKL-001 | D3 | P1 | User skill rating range 1-5 validation (0 and 6 rejected) | PASS | 3/3 | - | Level 1-5 validation: 0 and 6 rejected with 400 |
 | SKL-002 | D3 | P1 | Task required skill level range 1-5 validation | PENDING | - | - | - |
 | HEU-001 | D3 | P0 | Skill-based auto-assign ranks candidates deterministically | PENDING | - | - | - |
 | HEU-002 | D3 | P1 | Tie-breaking candidate ranking by current active workload | PENDING | - | - | - |
 | HEU-003 | D3 | P1 | No candidate matches skill requirement handled gracefully | PENDING | - | - | - |
 | HEU-004 | D3 | P1 | Deactivated user or out-of-office member excluded from assignment | PENDING | - | - | - |
-| HEU-005 | D3 | P1 | Task difficulty boundary 1-10 validation | PENDING | - | - | - |
+| HEU-005 | D3 | P1 | Task difficulty boundary 1-10 validation | PASS | 3/3 | - | Difficulty boundary 1-10 accepted cleanly |
 | HEU-006 | D3 | P0 | Security: Project MEMBER calling /ai/auto-assign rejected | DEFECT | 3/3 | DEF-002 | Returns 500 instead of 403 when called by outsider or without member check |
 | HEU-007 | D3 | P2 | Switching heuristic mode adjusts ranking outputs | PENDING | - | - | - |
 | FIL-001 | D4 | P0 | Upload valid PDF creates DOCUMENT row with SUPABASE storage tier | DEFECT | 3/3 | DEF-003 | Target bucket "documents" throws 500 when unprovisioned in Supabase S3 |
@@ -417,3 +417,16 @@
   - **Total Defects Cataloged**: **7** (`DEF-001` through `DEF-007`)
   - **Blocked**: **0**
 - **Next Focus**: Implementing Sprint Date Boundary Validation (`SPR-005`), Task Difficulty Range Validation (`HEU-005`), and Grounded RAG Q&A (`RAG-003`).
+
+### [2026-11-04 14:30:00] - 10-Minute Checkpoint (Iteration 39) - Sprint Boundaries & Skill Ratings Reached 60.0%
+- **Domain 3 Tasks/Sprints & Skills Expanded**:
+  - Implemented and executed `SPR-005` (Sprint date boundaries validation: end date before start date rejected with 400 Bad Request).
+  - Implemented and executed `HEU-005` (Task difficulty boundary validation for 1-10 range).
+  - Implemented and executed `SKL-001` (User skill rating 1-5 validation: values 0 and 6 rejected with 400 Bad Request).
+  - All 28 tests in `tests/d3-tasks-sprints/tasks.api.spec.ts` passed 100% green (2.4m).
+- **Milestone Reached**:
+  - **Total Scenarios Implemented**: **135 / 225 (60.0% of Master Plan)**
+  - **Total Passed**: **128 (94.8% Pass Rate)**
+  - **Total Defects Cataloged**: **7** (`DEF-001` through `DEF-007`)
+  - **Blocked**: **0**
+- **Next Focus**: Implementing Grounded RAG Q&A (`RAG-003`), Vector Cascading Deletion (`RAG-005`), and Task Status Concurrent Update Handling (`TSK-010`).

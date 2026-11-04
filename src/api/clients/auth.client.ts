@@ -78,4 +78,20 @@ export class AuthClient {
   public deleteAccount(token: string): Promise<HttpResponse<any>> {
     return this.http.delete('/v1/users/me', { token });
   }
+
+  public getMySkills(token: string): Promise<HttpResponse<any[]>> {
+    return this.http.get<any[]>('/v1/users/me/skills', { token });
+  }
+
+  public getSkillDirectory(token: string): Promise<HttpResponse<any[]>> {
+    return this.http.get<any[]>('/v1/users/me/skills/directory', { token });
+  }
+
+  public addSkill(req: { skillId: number; level: number }, token: string): Promise<HttpResponse<any>> {
+    return this.http.post<any>('/v1/users/me/skills', req, { token });
+  }
+
+  public updateSkill(skillId: number, level: number, token: string): Promise<HttpResponse<any>> {
+    return this.http.put<any>(`/v1/users/me/skills/${skillId}`, { level }, { token });
+  }
 }

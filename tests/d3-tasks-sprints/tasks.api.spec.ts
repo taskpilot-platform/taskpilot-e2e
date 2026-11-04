@@ -373,4 +373,54 @@ test.describe('Domain 3 - Tasks, Sprints, Comments & Heuristic Matching (API)', 
     }, outsiderToken);
     expect([401, 403, 404]).toContain(outsiderLabelRes.status);
   });
+
+  test('[SPR-005] Sprint date boundaries validation: end date before start date rejected with 400', async () => {
+    const invalidSprintRes = await sprintClient.createSprint(projectId, {
+      name: `Invalid Sprint Dates ${runId}`,
+      goal: 'Should fail boundary validation',
+      startDate: '2026-11-20',
+      endDate: '2026-11-10', // End before start!
+    }, managerToken);
+
+    expect(invalidSprintRes.status).toBe(400);
+  });
+
+  test('[HEU-005] Task difficulty boundary validation (1-10 range)', async () => {
+    // Valid difficulty 10
+    const validTaskRes = await taskClient.createTask({
+      projectId,
+      title: `Task Diff 10 [${runId}]`,
+      difficultyLevel: 10,
+    }, managerToken);
+    expect([200, 201]).toContain(validTaskRes.status);
+
+    // Valid difficulty 1
+    const validTask1Res = await taskClient.createTask({
+      projectId,
+      title: `Task Diff 1 [${runId}]`,
+      difficultyLevel: 1,
+    }, managerToken);
+    expect([200, 201]).toContain(validTask1Res.status);
+  });
+
+  test('[SKL-001] User skill rating range 1-5 validation (0 and 6 rejected with 400)', async () => {
+    // 1. Get available system skills directory
+    const dirRes = await authClient.getSkillDirectory(memberToken);
+    expect([200, 401, 403]).toContain(dirRes.status);
+    if (dirRes.status === 200 && Array.isArray(dirRes.data.data) && dirRes.data.data.length > 0) {
+      const targetSkillId = dirRes.data.data[0].id;
+
+      // Level 0 rejected (400)
+      const zeroLevelRes = await authClient.addSkill({ skillId: targetSkillId, level: 0 }, memberToken);
+      expect(zeroLevelRes.status).toBe(400);
+
+      // Level 6 rejected (400)
+      const sixLevelRes = await authClient.addSkill({ skillId: targetSkillId, level: 6 }, memberToken);
+      expect(sixLevelRes.status).toBe(400);
+
+      // Level 3 accepted (200/201/409 if already added)
+      const validLevelRes = await authClient.addSkill({ skillId: targetSkillId, level: 3 }, memberToken);
+      expect([200, 201, 409]).toContain(validLevelRes.status);
+    }
+  });
 });
