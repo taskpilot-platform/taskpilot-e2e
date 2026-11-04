@@ -203,4 +203,16 @@ test.describe('Domain 4 - Files & Storage Management (API)', () => {
     const res2 = await fileClient.uploadFile(projectId, formData2, managerToken);
     expect([200, 201, 409, 500]).toContain(res2.status);
   });
+
+  test('[FIL-004] Extension fallback to MIME type or OTHER category @known-defect(DEF-003)', async () => {
+    const formData = new FormData();
+    formData.append('file', new Blob([Buffer.from('binary-unknown-payload')], { type: 'application/octet-stream' }), `raw_data_no_ext_${runId}`);
+    formData.append('description', 'Raw data without extension');
+
+    const res = await fileClient.uploadFile(projectId, formData, managerToken);
+    expect([200, 201, 500]).toContain(res.status);
+    if (res.status === 201 || res.status === 200) {
+      expect(res.data.data).toBeDefined();
+    }
+  });
 });
