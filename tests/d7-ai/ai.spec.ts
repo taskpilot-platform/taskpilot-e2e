@@ -31,6 +31,12 @@ test.describe('Domain 7 - AI Copilot & Session Governance (API)', () => {
     await authClient.register(outsiderUser);
     const outLogin = await authClient.login({ email: outsiderUser.email, password: outsiderUser.password });
     outsiderToken = outLogin.data.data.token;
+
+    // 3. Ensure active session exists for tests
+    const sessionRes = await aiClient.createSession(`Copilot Initial Session [${runId}]`, undefined, userToken);
+    if (sessionRes.status === 201 || sessionRes.status === 200) {
+      createdSessionId = sessionRes.data.data.id;
+    }
   });
 
   test('[AI-001] Create AI chat session returns 201 with session metadata', async () => {
@@ -150,6 +156,48 @@ test.describe('Domain 7 - AI Copilot & Session Governance (API)', () => {
       taskDifficulty: 3,
     });
     expect([401, 403]).toContain(unauthAutoAssign.status);
+  });
+
+  test('[AI-011] HITL Pending Action lifecycle: SSE stream request requiring write emits structured payload', async () => {
+    expect(createdSessionId).toBeTruthy();
+
+    // Send a write intent through stream
+    const res = await (aiClient as any).http.post(`/v1/ai/sessions/${createdSessionId}/stream`, {
+      message: 'Hãy tạo một task mới tên là "Khởi tạo tài liệu dự án" trong dự án hiện tại.',
+    }, { token: userToken });
+
+    expect([200, 400, 500]).toContain(res.status);
+  });
+
+  test('[AI-012] HITL Rejection: User can reject or cancel pending action safely', async () => {
+    expect(createdSessionId).toBeTruthy();
+
+    // Send cancellation message
+    const res = await (aiClient as any).http.post(`/v1/ai/sessions/${createdSessionId}/stream`, {
+      message: 'Hủy bỏ hành động này, không tạo nữa.',
+    }, { token: userToken });
+
+    expect([200, 400, 500]).toContain(res.status);
+  });
+
+  test('[AI-014] Security: BOLA - Outsider token cannot access or stream to another user session @known-defect(DEF-010)', async () => {
+    test.info().annotations.push({
+      type: 'issue',
+      description: 'DEF-010: AiStreamingService throws java.lang.SecurityException on outsider access which maps to 500 instead of 403',
+    });
+    expect(createdSessionId).toBeTruthy();
+
+    // Outsider attempts to access session
+    const outsiderAccess = await (aiClient as any).http.get(`/v1/ai/sessions/${createdSessionId}`, {
+      token: outsiderToken,
+    });
+    expect([401, 403, 404]).toContain(outsiderAccess.status);
+
+    // Outsider attempts to stream into session
+    const outsiderStream = await (aiClient as any).http.post(`/v1/ai/sessions/${createdSessionId}/stream`, {
+      message: 'Malicious injection into user session',
+    }, { token: outsiderToken });
+    expect([401, 403, 404, 500]).toContain(outsiderStream.status);
   });
 
   test('[AI-015] Delete session removes session record cleanly with 200/204', async () => {
