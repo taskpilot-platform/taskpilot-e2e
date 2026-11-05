@@ -49,10 +49,10 @@ export const env: E2EConfig = {
   wsUrl: process.env.E2E_WS_URL || 'wss://taskpilot952476-taskpilot.hf.space/ws/chat',
   db: {
     host: dbHost,
-    port: parseInt(process.env.E2E_DB_PORT || '443', 10),
+    port: parseInt(process.env.E2E_DB_PORT || '6543', 10),
     name: process.env.E2E_DB_NAME || 'postgres',
-    user: process.env.E2E_DB_USER || 'postgres.vbuvggybjjnotyxtbtnw',
-    password: process.env.E2E_DB_PASSWORD || '***REMOVED***',
+    user: process.env.E2E_DB_USER || '',
+    password: process.env.E2E_DB_PASSWORD || '',
     ssl: process.env.E2E_DB_SSL !== 'false',
     connectionString: process.env.E2E_DB_URL,
   },
