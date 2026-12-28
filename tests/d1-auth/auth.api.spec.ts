@@ -18,7 +18,8 @@ test.describe('Domain 1 - Authentication & Session Security (API)', () => {
     const res = await authClient.register(testUser);
     expect([200, 201]).toContain(res.status);
     expect(res.data).toHaveProperty('status', 201);
-    expect(res.data.message).toContain('User registered successfully');
+    // Registration now creates a pending account and asks the user to verify by e-mail.
+    expect(res.data.message).toContain('Registration received');
   });
 
   test('[AUTH-002] Duplicate email registration is rejected with 409 Conflict', async () => {

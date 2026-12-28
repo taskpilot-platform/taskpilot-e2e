@@ -1,4 +1,5 @@
 import { HttpClient, HttpResponse } from '../http.js';
+import { markEmailVerified } from '../../db/verify.js';
 
 export interface RegisterRequest {
   fullName: string;
@@ -29,8 +30,17 @@ export interface AuthResponse {
 export class AuthClient {
   constructor(private http: HttpClient) {}
 
-  public register(req: RegisterRequest): Promise<HttpResponse<any>> {
-    return this.http.post<any>('/v1/auth/register', req);
+  /**
+   * Registers a user. The backend only creates a PENDING_EMAIL account, so when E2E database
+   * credentials are configured the new account is activated directly in the DB (see db/verify.ts)
+   * to let tests log in. Pass { verify: false } to keep the account unverified.
+   */
+  public async register(req: RegisterRequest, opts: { verify?: boolean } = {}): Promise<HttpResponse<any>> {
+    const res = await this.http.post<any>('/v1/auth/register', req);
+    if (opts.verify !== false && (res.status === 200 || res.status === 201)) {
+      await markEmailVerified(req.email);
+    }
+    return res;
   }
 
   public login(req: LoginRequest): Promise<HttpResponse<any>> {
